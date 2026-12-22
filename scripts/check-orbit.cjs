@@ -13,7 +13,7 @@ const mockMap={
  getZoom:()=>zoom,getBearing:()=>bearing,getMinZoom:()=>0,getMaxZoom:()=>17,isMoving:()=>false,isZooming:()=>false,
  getContainer:()=>({clientHeight:600,addEventListener(k,fn){gestures[k]=fn;}}),on(k,fn){nativeEvents[k]=fn;},
  once(k,fn){events.set(k,fn);},off(k,fn){if(events.get(k)===fn)events.delete(k);},
- stop(){calls.push(["stop"]);},flyTo(o){calls.push(["fly",o]);},easeTo(o){bearing=o.bearing;if(o.zoom!==undefined)zoom=o.zoom;calls.push(["orbit",o]);},
+ resize(){},stop(){calls.push(["stop"]);},flyTo(o){calls.push(["fly",o]);},easeTo(o){bearing=o.bearing;if(o.zoom!==undefined)zoom=o.zoom;calls.push(["orbit",o]);},
 };
 class Marker{
  constructor(opts){this.opts=opts;created.push(this);}
@@ -21,9 +21,9 @@ class Marker{
  addTo(){return this;}
  getElement(){return this.opts.element;}
 }
-const sandbox={document:{getElementById:el,createElement:element,querySelectorAll:()=>[]},window:{matchMedia:()=>({matches:reduced})},maplibregl:{Marker},MemoryStore:{load:()=>new Promise(()=>{})},URL,location:{href:"https://example.org/"},history:{replaceState(){}},console,requestAnimationFrame:fn=>frames.push(fn),setTimeout:fn=>{const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),mockMap};
+const sandbox={document:{body:{dataset:{}},getElementById:el,createElement:element,querySelectorAll:()=>[]},window:{addEventListener(){},scrollTo(){},matchMedia:()=>({matches:reduced})},maplibregl:{Marker},MemoryStore:{load:()=>new Promise(()=>{})},URL,location:{href:"https://example.org/"},history:{replaceState(){},pushState(){}},console,requestAnimationFrame:fn=>frames.push(fn),setTimeout:fn=>{const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),mockMap};
 vm.createContext(sandbox);vm.runInContext(app,sandbox);
-vm.runInContext('map=mockMap;ready=true;features=[{geometry:{coordinates:[115.03678,-8.56331]},properties:{id:"pasut",title:"Pasut",photo:"photo.webp"}},{geometry:{coordinates:[112.66,-7.88]},properties:{id:"temple",title:"Temple",photo:"temple.webp"}}];selected=features[0];refreshMarkers();',sandbox);
+vm.runInContext('map=mockMap;ready=true;features=[{geometry:{coordinates:[115.03678,-8.56331]},properties:{id:"pasut",title:"Pasut",photo:"photo.webp"}},{geometry:{coordinates:[112.66,-7.88]},properties:{id:"temple",title:"Temple",photo:"temple.webp"}}];selected=features[0];catalog={features};currentView="explore";refreshMarkers();',sandbox);
 assert.equal(created.length,2);
 assert.equal(created[0].opts.anchor,"center");assert.equal(JSON.stringify(created[0].opts.offset),"[0,0]");assert.equal(JSON.stringify(created[0].coords),"[115.03678,-8.56331]");
 assert.equal(created[0].getElement().classList.contains("show-card"),false);
@@ -59,3 +59,4 @@ reduced=true;vm.runInContext("is3D=true;locate()",sandbox);assert.equal(events.s
 vm.runInContext("locate(selected,true)",sandbox);assert.equal(events.size,1);
 vm.runInContext("stopOrbit(true)",sandbox);assert.equal(events.size,0);
 console.log("Unified markers, click-to-orbit, wheel/button/key zoom with bearing, pinch resume, manual cancellation, 2D and reduced motion passed.");
+
