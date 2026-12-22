@@ -10,6 +10,7 @@
   <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
   <script src="./memory-store.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./soundtrack.js" defer></script>
   <style>.add-link{font-size:13px;color:var(--accent);text-decoration:none;white-space:nowrap}@media(max-width:420px){header .brand{font-size:15px}nav{gap:3px}.add-link{font-size:11px}}</style>
 </head>
 <body>
@@ -33,7 +34,8 @@
       <div id="map-status" role="status">Loading terrain…</div>
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
     </section>
-    <aside class="drawer" aria-label="Selected memory">
+    <aside class="drawer atlas-drawer" aria-label="Selected memory">
+      <div class="memory-scroll">
       <div id="memory-panel">
         <div class="eyebrow" id="memory-count"></div>
         <h1 id="title">Loading memory…</h1>
@@ -51,6 +53,12 @@
         <div class="eyebrow">Memories by time</div>
         <h1>Chronicle</h1>
         <ul id="entries"></ul>
+      </section>
+      </div>
+      <section id="soundtrack" class="soundtrack" aria-label="Journey soundtrack">
+        <div class="soundtrack-header"><strong>Soundtrack</strong><button id="soundtrack-toggle" type="button" aria-expanded="true" aria-controls="soundtrack-player">Hide</button></div>
+        <div id="soundtrack-player" class="soundtrack-player" aria-label="YouTube music video"></div>
+        <p id="soundtrack-hint">If playback does not start, press play. <a href="https://youtu.be/zXGuGHoH2Ag" target="_blank" rel="noopener noreferrer">Open on YouTube</a></p>
       </section>
     </aside>
     <section class="timeline" aria-label="Chronicle timeline">

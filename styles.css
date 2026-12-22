@@ -57,3 +57,15 @@ dialog img{display:block;max-width:min(86vw,1050px);max-height:75dvh;object-fit:
 #toast{position:fixed;right:20px;bottom:110px;z-index:10;padding:10px 14px;background:#e4d6aa;color:#26352a;border-radius:8px;font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:740px){body{height:auto;min-height:100dvh}header{height:58px;padding:0 12px;gap:8px}.brand{font-size:17px}.brand-mark{display:none}nav{gap:4px}nav button{padding:7px 8px;font-size:12px}main{display:flex;flex-direction:column;min-height:0}.map-wrap{height:49dvh;min-height:300px;flex:none}.drawer{border-left:0;border-top:1px solid var(--line);padding:18px}.photo-button{max-width:540px}.timeline{padding:12px 18px;min-height:94px}.map-tools{top:9px;left:9px;gap:5px}.map-tools button{padding:7px 9px}.z-control input{width:50px}#toast{bottom:20px}}
+
+/* The official player is always visible while it plays; never overlay or hide its controls. */
+.atlas-drawer{display:flex;flex-direction:column;padding:0;min-height:0;overflow:auto}
+.memory-scroll{padding:24px;min-height:90px;flex:1;overflow:auto}
+.soundtrack{flex:none;padding:12px 24px 16px;border-top:1px solid var(--line);background:var(--panel)}
+.soundtrack-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.soundtrack-header button{padding:5px 10px}
+.soundtrack-player{width:100%;height:200px;min-width:200px;background:#16211d;display:grid;place-items:center}
+.soundtrack-player iframe{display:block;width:100%;height:100%;min-width:200px;min-height:200px;border:0}
+#soundtrack-hint{font-size:11px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
+#soundtrack-hint a{color:var(--accent)}
+@media(max-width:740px){.atlas-drawer{padding:0;overflow:visible}.memory-scroll{padding:18px;overflow:visible}.soundtrack{padding:12px 18px 16px}.soundtrack-player{height:max(200px,min(270px,55vw));max-width:540px}}
