@@ -8,7 +8,9 @@ let overview=true, currentView="chronicle", catalog, mapLoading=false, gallerySc
 const footprints={
   sumatra:{title:"Sumatra",date:"Dec 2020 – Apr 2023",file:"sumatra-2020-2023.geojson",buffer:50},
   bangka:{title:"Bangka",date:"12–17 Dec 2022",file:"bangka-2022.geojson",buffer:12},
-  belitung:{title:"Belitung",date:"18–21 Dec 2022",file:"belitung-2022.geojson",buffer:12}
+  belitung:{title:"Belitung",date:"18–21 Dec 2022",file:"belitung-2022.geojson",buffer:12},
+  gorontalo:{title:"Gorontalo",date:"Nov–Dec 2021",file:"gorontalo-2021.geojson",buffer:12},
+  "bolaang-mongondow":{title:"Bolaang Mongondow",date:"17–18 Jan 2024",file:"bolaang-mongondow-2024.geojson",buffer:6}
 };
 const footprintIds=Object.keys(footprints),footprintStates=Object.fromEntries(footprintIds.map(id=>[id,{data:null,visible:false,pending:false,requested:false}]));
 let focusedFootprint=null,footprintIntent=0;
