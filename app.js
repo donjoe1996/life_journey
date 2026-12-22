@@ -4,7 +4,7 @@ const defaultView = {zoom:12.5,pitch:60,bearing:24,exaggeration:1};
 const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
-let overview=true;
+let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
 let orbitToken=0,orbitListener=null,rotating=false;
 let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
 
@@ -36,10 +36,10 @@ function overviewPadding(){
   return {left:x,right:x,top:Math.max(12,Math.min(88,Math.floor(h/4))),bottom:Math.max(12,Math.min(56,Math.floor(h/6)))};
 }
 function fitAll(duration=700){
-  if(!ready||!features.length)return;
+  if(!ready||!features.length||currentView!=="explore")return;
   overview=true;
   stopOrbit(true);
-  const url=new URL(location.href);url.searchParams.delete("memory");history.replaceState(null,"",url);
+  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");history.replaceState(null,"",url);
   const bounds=catalogBounds(features);
   map.stop();
   // A north-up overview keeps the whole bounding box in frame. Terrain remains enabled.
@@ -140,10 +140,10 @@ function wireOrbitGestures(){
   map.on("zoomend",resumeOrbitAfterPinch);
 }
 function locate(f=selected,forceOrbit=false){
-  if(!f||!ready)return;
+  if(!f||!ready||currentView!=="explore")return;
   stopOrbit(true);
   overview=false;
-  const url=new URL(location.href);url.searchParams.set("memory",f.properties.id);history.replaceState(null,"",url);
+  const url=new URL(location.href);url.searchParams.set("memory",f.properties.id);url.searchParams.delete("view");history.replaceState(null,"",url);
   const v=memoryView(f);
   const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const shouldOrbit=is3D&&(forceOrbit||!reduced);
@@ -159,7 +159,42 @@ function locate(f=selected,forceOrbit=false){
   updateOrbitControl();
   map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,padding:zeroPadding,duration:1000,essential:false});
 }
-function panel(mode){const explore=mode==="explore";$("memory-panel").hidden=!explore;$("chronicle-panel").hidden=explore;$("explore").setAttribute("aria-pressed",String(explore));$("chronicle").setAttribute("aria-pressed",String(!explore));}
+function panel(mode){
+  const explore=mode==="explore", changed=currentView!==mode;
+  if(changed&&explore)galleryScroll=window.scrollY;
+  currentView=mode;
+  document.body.dataset.view=mode;
+  $("explore").setAttribute("aria-pressed",String(explore));
+  $("chronicle").setAttribute("aria-pressed",String(!explore));
+  if(!explore){
+    stopOrbit(true);
+    if(changed)requestAnimationFrame(()=>{if(currentView==="chronicle")window.scrollTo(0,galleryScroll);});
+  }else if(changed){
+    window.scrollTo(0,0);
+    if(map)map.resize();
+  }
+}
+function navigate(mode, f=null, push=true){
+  if(!catalog)return;
+  const existing=new URL(location.href),url=new URL(existing);
+  url.searchParams.delete("memory");url.searchParams.delete("view");
+  if(mode==="explore"){
+    if(f)url.searchParams.set("memory",f.properties.id);
+    else url.searchParams.set("view","map");
+  }
+  if(push&&url.href!==existing.href)history.pushState(null,"",url);
+  if(mode==="chronicle"){panel(mode);return;}
+  overview=!f;
+  if(f)select(f,false,false);
+  panel(mode);
+  if(ready){map.resize();if(f)locate(f);else fitAll();}
+  else if(!mapLoading&&!map){mapLoading=true;initMap(catalog).finally(()=>{mapLoading=false;});}
+}
+function routeFromUrl(push=false){
+  const params=new URLSearchParams(location.search);
+  const linked=features.find(f=>f.properties.id===params.get("memory"));
+  navigate(linked||params.get("view")==="map"?"explore":"chronicle",linked||null,push);
+}
 function select(f,fly=false,writeLink=true){
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
   $("title").textContent=p.title;$("place").textContent=p.place;
@@ -172,8 +207,7 @@ function select(f,fly=false,writeLink=true){
   $("note").textContent=p.note||"";$("note").hidden=!p.note;
   $("accuracy").textContent=p.locationAccuracy+" · "+p.locationSource;
   $("memory-count").textContent="Memory "+(features.indexOf(f)+1)+" of "+features.length;
-  if(writeLink){overview=false;const url=new URL(location.href);url.searchParams.set("memory",p.id);history.replaceState(null,"",url);}
-  panel("explore");
+  if(writeLink){overview=false;const url=new URL(location.href);url.searchParams.set("memory",p.id);url.searchParams.delete("view");history.replaceState(null,"",url);}
   document.querySelectorAll("[data-memory]").forEach(el=>{const active=el.dataset.memory===p.id;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
   if(fly)locate(f);
 }
@@ -200,11 +234,15 @@ function renderChronicle(){
       const date=document.createElement("span");date.className="memory-date";date.textContent=compactDate(f);
       label.append(title,date);
       if(detail){const place=document.createElement("span");place.className="memory-place";place.textContent=p.place;label.append(place);}
-      btn.append(thumb,label);btn.addEventListener("click",()=>select(f,true));
+      if(detail){
+        const arrow=document.createElement("span");arrow.className="card-map-link";arrow.setAttribute("aria-hidden","true");arrow.textContent="Map ↗";label.append(arrow);
+      }
+      btn.append(thumb,label);btn.addEventListener("click",()=>navigate("explore",f));
       if(detail){const li=document.createElement("li");li.append(btn);parent.append(li);}else parent.append(btn);
     }
   }
   $("timeline-summary").textContent=features.length===1?"1 memory":features.length+" memories";
+  $("chronicle-summary").textContent=$("timeline-summary").textContent;
 }
 function terrain(){return {source:"elevation",exaggeration:Number($("z").value)};}
 function refreshMarkers(){
@@ -219,15 +257,31 @@ function refreshMarkers(){
       const active=f===selected;btn.setAttribute("aria-pressed",String(active));btn.classList.toggle("selected",active);
       const card=document.createElement("span");card.className="marker-card"+(f.properties.media?.type==="video"?" video-marker":"");
       const img=document.createElement("img");img.src=f.properties.photo;img.alt="";img.loading="lazy";card.append(img);btn.append(card);
-      btn.addEventListener("click",event=>{event.stopPropagation();select(f,true);});
+      btn.addEventListener("click",event=>{event.stopPropagation();navigate("explore",f);});
       markers.push(new maplibregl.Marker({element:btn,anchor:"center",offset:[0,0],pitchAlignment:"viewport",rotationAlignment:"viewport",opacityWhenCovered:1}).setLngLat(f.geometry.coordinates).addTo(map));
     }
   }
   for(const marker of markers)marker.getElement().classList.toggle("show-card",close);
 }
+function loadMapLibrary(){
+  if(!document.getElementById("maplibre-css")){
+    const css=document.createElement("link");css.id="maplibre-css";css.rel="stylesheet";
+    css.href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css";document.head.append(css);
+  }
+  if(window.maplibregl)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js";
+    const timer=setTimeout(()=>{script.remove();reject(Error("Map library timed out"));},15000);
+    script.onload=()=>{clearTimeout(timer);resolve();};
+    script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error("Map library unavailable"));};
+    document.head.append(script);
+  });
+}
 async function initMap(collection){
-  if(!window.maplibregl){status("3D map library unavailable. Your memory is still accessible.");return;}
+  status("Loading terrain…");
   try{
+    await loadMapLibrary();
     const response=await fetch("https://tiles.openfreemap.org/styles/liberty",{signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error("Basemap unavailable");
     const style=await response.json();
@@ -249,7 +303,7 @@ async function initMap(collection){
       // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
       map.addSource("memories",{type:"geojson",data:collection,cluster:false});
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
-      if(overview)fitAll(0);else updateOrbitControl();
+      if(currentView==="explore"){map.resize();if(overview)fitAll(0);else locate(selected);}else updateOrbitControl();
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
@@ -262,10 +316,16 @@ async function initMap(collection){
     $("orbit").onclick=()=>{if(rotating)stopOrbit(true);else locate(selected,true);};
     $("z").oninput=()=>{$("z-value").textContent=Number($("z").value)+"×";if(is3D)map.setTerrain(terrain());};
     $("reset").onclick=()=>{$("z").value=defaultView.exaggeration;$("z-value").textContent=$("z").value+"×";if(is3D)map.setTerrain(terrain());fitAll();};
-  }catch(error){status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);}
+  }catch(error){
+    if(map&&!ready){map.remove();map=undefined;markers=[];}
+    status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
+  }
 }
-$("explore").addEventListener("click",()=>panel("explore"));
-$("chronicle").addEventListener("click",()=>panel("chronicle"));
+$("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
+$("view-map").addEventListener("click",()=>navigate("explore"));
+$("chronicle").addEventListener("click",()=>navigate("chronicle"));
+$("back-chronicle").addEventListener("click",()=>navigate("chronicle"));
+globalThis.window?.addEventListener?.("popstate",()=>{if(catalog)routeFromUrl();});
 $("locate").addEventListener("click",()=>locate());
 let resumeSoundtrack=false;
 $("photo-open").addEventListener("click",()=>{
@@ -286,5 +346,19 @@ $("lightbox").addEventListener("close",()=>{
   const video=$("full-video");video.pause();video.removeAttribute("src");video.load();
   if(resumeSoundtrack){$("soundtrack-audio")?.play().catch(()=>{});resumeSoundtrack=false;}
 });
-$("share").addEventListener("click",async()=>{if(!selected)return;const url=new URL(location.href);url.searchParams.set("memory",selected.properties.id);try{await navigator.clipboard.writeText(url.href);toast("Memory link copied");}catch{window.prompt("Copy this memory link",url.href);}});
-(async()=>{try{const collection=await MemoryStore.load();features=collection.features;if(!features.length)throw Error("No memories");renderChronicle();const id=new URLSearchParams(location.search).get("memory");const linked=features.find(f=>f.properties.id===id);overview=!linked;select(linked||features[0],false,Boolean(linked));await initMap(collection);}catch(e){$("title").textContent="No memory available";status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);}})();
+$("share").addEventListener("click",async()=>{
+  const url=new URL(location.href);
+  try{
+    if(navigator.share){await navigator.share({title:"Life Journey",url:url.href});return;}
+    await navigator.clipboard.writeText(url.href);toast("Link copied");
+  }catch(e){if(e?.name!=="AbortError")window.prompt("Copy this link",url.href);}
+});
+(async()=>{try{
+  catalog=await MemoryStore.load();features=catalog.features;
+  if(!features.length)throw Error("No memories");
+  renderChronicle();select(sortedFeatures()[0],false,false);routeFromUrl();
+}catch(e){
+  $("chronicle-summary").textContent="Could not load memories. Please refresh to try again.";
+  $("title").textContent="No memory available";
+  status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);
+}})();

@@ -2,11 +2,11 @@
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
 const root=path.join(__dirname,".."),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
 function node(tag="div"){return {tag,children:[],dataset:{},attrs:{},listeners:{},classList:{toggle(){}},append(...xs){this.children.push(...xs);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.listeners[k]=f;}};}
-const nodes={};const doc={getElementById(id){return nodes[id]??(nodes[id]=node());},createElement:node,querySelectorAll(){return [];}};
+const nodes={};const doc={body:{dataset:{}},getElementById(id){return nodes[id]??(nodes[id]=node());},createElement:node,querySelectorAll(){return [];}};
 const idx=JSON.parse(fs.readFileSync(path.join(root,"data/index.json"),"utf8"));
 const memories=idx.memories.map(p=>JSON.parse(fs.readFileSync(path.join(root,"data",p),"utf8")));
-const sandbox={document:doc,MemoryStore:{load:()=>new Promise(()=>{})},memories,URL,location:{href:"https://example.org/"},history:{replaceState(){}},console};
-vm.createContext(sandbox);vm.runInContext(app,sandbox);vm.runInContext("features=memories;renderChronicle();",sandbox);
+const sandbox={clearTimeout(){},window:{scrollY:0,scrollTo(){},addEventListener(){}},requestAnimationFrame:fn=>fn(),document:doc,MemoryStore:{load:()=>new Promise(()=>{})},memories,URL,location:{href:"https://example.org/"},history:{replaceState(){},pushState(){}},console};
+vm.createContext(sandbox);vm.runInContext(app,sandbox);vm.runInContext("catalog={features:memories};features=memories;mapLoading=true;renderChronicle();",sandbox);
 const cards=nodes.entries.children.map(li=>li.children[0]),timeline=nodes["timeline-items"].children;
 assert.equal(cards.length,memories.length);assert.equal(timeline.length,memories.length);
 for(const btn of [...cards,...timeline]){
@@ -20,5 +20,7 @@ assert.ok(cards[0].children[0].children.some(el=>el.className==="thumb-play"));
 assert.equal(cards.at(-1).children[1].children[1].textContent,"Undated");
 assert.match(css,/\.memory-thumb\{[^\n]+aspect-ratio:1/);
 assert.match(css,/\.memory-thumb img\{[^\n]+object-fit:cover/);
-cards[1].listeners.click();assert.equal(nodes.title.textContent,"Mount Agung");
+cards[1].listeners.click();assert.equal(nodes.title.textContent,"Mount Agung");assert.equal(doc.body.dataset.view,"explore");
+ nodes.chronicle.listeners.click();assert.equal(doc.body.dataset.view,"chronicle");
 console.log("Chronicle cards, date formatting, video badge, uniform crop, selection, and timeline passed.");
+

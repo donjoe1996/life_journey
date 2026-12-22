@@ -5,31 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A personal atlas of places, moments and memories.">
   <title>Life Journey — Personal atlas</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="./styles.css">
-  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
   <script src="./memory-store.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./soundtrack.js" defer></script>
-  <style>.add-link{font-size:13px;color:var(--accent);text-decoration:none;white-space:nowrap}@media(max-width:420px){header .brand{font-size:15px}nav{gap:3px}.add-link{font-size:11px}}</style>
 </head>
-<body>
+<body data-view="chronicle">
   <header>
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◈</span> Life Journey</a>
-    <nav aria-label="Explore memories">
-      <button id="explore" aria-pressed="true">Explore</button>
-      <button id="chronicle" aria-pressed="false">Chronicle</button>
-      <a class="add-link" href="./add.html">Add memory</a>
+    <nav class="view-nav" aria-label="View memories">
+      <button id="chronicle" aria-pressed="true">Chronicle</button>
+      <button id="explore" aria-pressed="false">Map</button>
+    </nav>
+    <div class="header-actions">
+      <a class="add-link" href="./add.html" aria-label="Add memory"><span aria-hidden="true">+</span><span class="add-label"> Add memory</span></a>
       <button id="soundtrack-toggle" type="button" aria-label="Play soundtrack" aria-pressed="false" title="Play or pause soundtrack">♪</button>
       <button id="share" class="share">Share <span aria-hidden="true">↗</span></button>
-    </nav>
+    </div>
   </header>
   <main>
+    <section id="chronicle-panel" aria-label="Chronicle of memories">
+      <div class="chronicle-intro">
+        <div>
+          <h1>Chronicle</h1>
+          <p id="chronicle-summary" role="status">Loading memories…</p>
+        </div>
+        <button id="view-map" class="map-link" type="button">Explore map <span aria-hidden="true">↗</span></button>
+      </div>
+      <ul id="entries"></ul>
+    </section>
     <section class="map-wrap" aria-label="Interactive geographic photo atlas">
       <div id="map"></div>
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
-        <button id="reset" disabled>Fit all memories</button>
+        <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
         <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
@@ -51,13 +60,9 @@
         <p class="accuracy" id="accuracy"></p>
         <button id="locate" class="primary" disabled>Locate on terrain</button>
       </div>
-      <section id="chronicle-panel" hidden>
-        <h1>Chronicle</h1>
-        <ul id="entries"></ul>
-      </section>
     </aside>
     <section class="timeline" aria-label="Chronicle timeline">
-      <div><strong>Chronicle</strong><span id="timeline-summary"></span></div>
+      <div><button id="back-chronicle" class="back-link" type="button">← Chronicle</button><span id="timeline-summary"></span></div>
       <div id="timeline-items" class="timeline-items"></div>
     </section>
   </main>
@@ -71,3 +76,4 @@
   <audio id="soundtrack-audio" src="./assets/music/soundtrack-00.mp3" preload="metadata"></audio>
 </body>
 </html>
+
