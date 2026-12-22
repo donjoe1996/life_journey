@@ -6,6 +6,7 @@ let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true;
 let orbitToken=0,orbitListener=null,rotating=false;
+let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
 
 const captureKey = f => [f.properties.capture?.date, f.properties.capture?.time].filter(Boolean).join("T");
 const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ")+(c.source==="filename"?" (filename-derived)":c.source==="video-file-creation"?" (file date; unverified)":"") : "Date unknown"; };
@@ -51,15 +52,19 @@ function updateOrbitControl(){
   button.textContent=rotating?"Pause rotation":"Rotate";
   button.setAttribute("aria-pressed",String(rotating));
 }
-function stopOrbit(stopCamera=false){
+function clearOrbitStep(){
   orbitToken++;
-  rotating=false;
   if(map&&orbitListener){map.off("moveend",orbitListener);orbitListener=null;}
+}
+function stopOrbit(stopCamera=false){
+  clearOrbitStep();
+  rotating=false;orbitZoomTarget=null;orbitHeld=false;pinchActive=false;
+  clearTimeout(orbitResumeTimer);
   if(stopCamera&&map)map.stop();
   updateOrbitControl();
 }
 function nextOrbitQuarter(token,f){
-  if(token!==orbitToken||!rotating||!is3D||overview||selected!==f)return;
+  if(token!==orbitToken||!rotating||orbitHeld||!is3D||overview||selected!==f)return;
   const v=memoryView(f);
   orbitListener=()=>{
     orbitListener=null;
@@ -67,6 +72,72 @@ function nextOrbitQuarter(token,f){
   };
   map.once("moveend",orbitListener);
   map.easeTo({center:f.geometry.coordinates,pitch:v.pitch,bearing:map.getBearing()+90,duration:9000,easing:t=>t,essential:true});
+}
+// Zoom and bearing share one camera animation while the orbit is active.
+function zoomDuringOrbit(delta){
+  if(!rotating||!is3D||overview||!selected)return false;
+  const target=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),(orbitZoomTarget??map.getZoom())+delta));
+  clearOrbitStep();clearTimeout(orbitResumeTimer);orbitHeld=false;pinchActive=false;
+  orbitZoomTarget=target;
+  map.stop();
+  const token=orbitToken,f=selected,v=memoryView(f);
+  orbitListener=()=>{
+    orbitListener=null;orbitZoomTarget=null;
+    requestAnimationFrame(()=>nextOrbitQuarter(token,f));
+  };
+  map.once("moveend",orbitListener);
+  // 3.5 degrees over 350 ms matches the normal 10 degrees/second orbit speed.
+  map.easeTo({center:f.geometry.coordinates,zoom:target,pitch:v.pitch,bearing:map.getBearing()+3.5,duration:350,easing:t=>t,essential:true});
+  return true;
+}
+// Pinch uses MapLibre's native gesture. Keep the orbit enabled and resume once
+// both fingers have finished and native zoom/inertia is complete.
+function holdOrbitForPinch(){
+  if(!rotating)return;
+  pinchActive=true;
+  if(orbitHeld)return;
+  clearOrbitStep();orbitZoomTarget=null;orbitHeld=true;
+  clearTimeout(orbitResumeTimer);map.stop();
+}
+function resumeOrbitAfterPinch(){
+  if(!rotating||!orbitHeld||pinchActive)return;
+  clearTimeout(orbitResumeTimer);
+  const token=orbitToken;
+  orbitResumeTimer=setTimeout(()=>{
+    if(token!==orbitToken||!rotating||!orbitHeld||pinchActive)return;
+    if(map.isMoving()||map.isZooming()){resumeOrbitAfterPinch();return;}
+    orbitHeld=false;nextOrbitQuarter(token,selected);
+  },100);
+}
+function wireOrbitGestures(){
+  const container=map.getContainer();
+  const consumed=e=>{e.preventDefault();e.stopImmediatePropagation();};
+  container.addEventListener("wheel",e=>{
+    if(!rotating)return;
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?container.clientHeight:1);
+    const delta=Math.max(-0.8,Math.min(0.8,-pixels*0.005));
+    if(delta&&zoomDuringOrbit(delta))consumed(e);
+  },{capture:true,passive:false});
+  container.addEventListener("click",e=>{
+    const control=e.target.closest?.(".maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out");
+    if(control&&zoomDuringOrbit(control.classList.contains("maplibregl-ctrl-zoom-in")?1:-1))consumed(e);
+  },true);
+  container.addEventListener("dblclick",e=>{
+    if(e.target.closest?.(".photo-marker,.maplibregl-ctrl"))return;
+    if(zoomDuringOrbit(e.shiftKey?-1:1))consumed(e);
+  },true);
+  container.addEventListener("keydown",e=>{
+    if(["+","=","Add","-","_","Subtract"].includes(e.key)&&zoomDuringOrbit(["+","=","Add"].includes(e.key)?1:-1)){consumed(e);return;}
+    if(rotating&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))stopOrbit(true);
+  },true);
+  container.addEventListener("touchstart",e=>{if(e.touches.length>=2)holdOrbitForPinch();},{capture:true,passive:true});
+  for(const event of ["touchend","touchcancel"])container.addEventListener(event,e=>{
+    if(e.touches.length<2&&pinchActive){pinchActive=false;resumeOrbitAfterPinch();}
+  },{capture:true,passive:true});
+  // Manual pan/rotation still stops the orbit, not normal zoom.
+  map.on("dragstart",()=>{if(rotating&&!orbitHeld)stopOrbit(false);});
+  for(const event of ["rotatestart","pitchstart"])map.on(event,e=>{if(rotating&&!orbitHeld&&e.originalEvent)stopOrbit(false);});
+  map.on("zoomend",resumeOrbitAfterPinch);
 }
 function locate(f=selected,forceOrbit=false){
   if(!f||!ready)return;
@@ -173,10 +244,7 @@ async function initMap(collection){
     map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
     map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
     map.on("zoomend",refreshMarkers);
-    // Cancel automation before a manual gesture; marker clicks start a fresh orbit.
-    for(const event of ["pointerdown","touchstart","wheel","keydown"]){
-      map.getContainer().addEventListener(event,()=>{if(rotating)stopOrbit(true);},{capture:true,passive:true});
-    }
+    wireOrbitGestures();
     map.once("load",()=>{
       // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
       map.addSource("memories",{type:"geojson",data:collection,cluster:false});
