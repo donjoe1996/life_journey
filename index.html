@@ -39,9 +39,14 @@
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
         <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
+        <button id="sumatra-footprint" type="button" aria-pressed="false" disabled>Sumatra footprint</button>
         <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
+      </div>
+      <div id="footprint-legend" hidden>
+        <div><span class="footprint-swatch" aria-hidden="true"></span><strong>Sumatra footprint</strong><button id="fit-footprint" type="button">Fit</button></div>
+        <span>Dec 2020 – Apr 2023 · Approximate coverage</span>
       </div>
       <div id="map-status" role="status">Loading terrain…</div>
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
@@ -76,4 +81,5 @@
   <audio id="soundtrack-audio" src="./assets/music/soundtrack-00.mp3" preload="metadata"></audio>
 </body>
 </html>
+
 
