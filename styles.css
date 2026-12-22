@@ -45,10 +45,14 @@ h1{font-size:29px;line-height:1.15;letter-spacing:-.04em;margin:12px 0 5px}
 #entries button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:8px}
 #entries img{width:65px;height:49px;object-fit:cover;border-radius:5px}
 #entries small{display:block;color:var(--muted);margin-top:3px}
-.photo-marker{position:relative;padding:3px;width:72px;height:58px;background:#f3f1e5;border:2px solid #496a52;border-radius:9px;box-shadow:0 3px 10px #0006}
-.photo-marker::after{content:"";position:absolute;left:calc(50% - 6px);bottom:-8px;width:10px;height:10px;background:#f3f1e5;border-right:2px solid #496a52;border-bottom:2px solid #496a52;transform:rotate(45deg)}
-.photo-marker img{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}
-.photo-marker.selected{border-color:#e1c779;background:#e1c779}
+.photo-marker{position:absolute;width:16px;height:16px;padding:0;border:2px solid #263e32;border-radius:50%;background:#f4dfa5;box-shadow:0 1px 4px #0005;overflow:visible;cursor:pointer}
+.photo-marker:hover,.photo-marker[aria-pressed=true]{background:#f4dfa5;border-color:#263e32}
+.photo-marker.selected{z-index:2;box-shadow:0 0 0 3px #f4dfa570,0 2px 6px #0006}
+.marker-card{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:72px;height:58px;padding:3px;background:#f3f1e5;border:2px solid #496a52;border-radius:9px;box-shadow:0 3px 10px #0006}
+.photo-marker.show-card .marker-card{display:block}
+.marker-card::after{content:"";position:absolute;left:calc(50% - 5px);bottom:-6px;width:8px;height:8px;background:#f3f1e5;border-right:2px solid #496a52;border-bottom:2px solid #496a52;transform:rotate(45deg)}
+.marker-card img{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}
+.photo-marker.selected .marker-card{border-color:#e1c779;background:#e1c779}
 dialog{max-width:92vw;max-height:92dvh;width:fit-content;margin:auto;background:#17231f;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:15px}
 dialog::backdrop{background:#000c}
 dialog img{display:block;max-width:min(86vw,1050px);max-height:75dvh;object-fit:contain}

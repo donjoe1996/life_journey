@@ -5,6 +5,7 @@ const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true;
+let orbitToken=0,orbitListener=null,rotating=false;
 
 const captureKey = f => [f.properties.capture?.date, f.properties.capture?.time].filter(Boolean).join("T");
 const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ")+(c.source==="filename"?" (filename-derived)":c.source==="video-file-creation"?" (file date; unverified)":"") : "Date unknown"; };
@@ -36,6 +37,7 @@ function overviewPadding(){
 function fitAll(duration=700){
   if(!ready||!features.length)return;
   overview=true;
+  stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");history.replaceState(null,"",url);
   const bounds=catalogBounds(features);
   map.stop();
@@ -43,7 +45,49 @@ function fitAll(duration=700){
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
   map.fitBounds(bounds,{padding:overviewPadding(),maxZoom:12.5,bearing:0,pitch:0,duration});
 }
-function locate(f=selected){if(!f||!ready)return;overview=false;const url=new URL(location.href);url.searchParams.set("memory",f.properties.id);history.replaceState(null,"",url);const v=memoryView(f);map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,padding:zeroPadding,duration:1000,essential:false});}
+function updateOrbitControl(){
+  const button=$("orbit");
+  button.hidden=!ready||overview||!is3D;
+  button.textContent=rotating?"Pause rotation":"Rotate";
+  button.setAttribute("aria-pressed",String(rotating));
+}
+function stopOrbit(stopCamera=false){
+  orbitToken++;
+  rotating=false;
+  if(map&&orbitListener){map.off("moveend",orbitListener);orbitListener=null;}
+  if(stopCamera&&map)map.stop();
+  updateOrbitControl();
+}
+function nextOrbitQuarter(token,f){
+  if(token!==orbitToken||!rotating||!is3D||overview||selected!==f)return;
+  const v=memoryView(f);
+  orbitListener=()=>{
+    orbitListener=null;
+    requestAnimationFrame(()=>nextOrbitQuarter(token,f));
+  };
+  map.once("moveend",orbitListener);
+  map.easeTo({center:f.geometry.coordinates,pitch:v.pitch,bearing:map.getBearing()+90,duration:9000,easing:t=>t,essential:true});
+}
+function locate(f=selected,forceOrbit=false){
+  if(!f||!ready)return;
+  stopOrbit(true);
+  overview=false;
+  const url=new URL(location.href);url.searchParams.set("memory",f.properties.id);history.replaceState(null,"",url);
+  const v=memoryView(f);
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const shouldOrbit=is3D&&(forceOrbit||!reduced);
+  if(shouldOrbit){
+    rotating=true;
+    const token=orbitToken;
+    orbitListener=()=>{
+      orbitListener=null;
+      requestAnimationFrame(()=>nextOrbitQuarter(token,f));
+    };
+    map.once("moveend",orbitListener);
+  }
+  updateOrbitControl();
+  map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,padding:zeroPadding,duration:1000,essential:false});
+}
 function panel(mode){const explore=mode==="explore";$("memory-panel").hidden=!explore;$("chronicle-panel").hidden=explore;$("explore").setAttribute("aria-pressed",String(explore));$("chronicle").setAttribute("aria-pressed",String(!explore));}
 function select(f,fly=false,writeLink=true){
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
@@ -80,17 +124,21 @@ function renderChronicle(){
 function terrain(){return {source:"elevation",exaggeration:Number($("z").value)};}
 function refreshMarkers(){
   if(!ready)return;
+  // One viewport-aligned DOM marker per coordinate: the dot is its true center,
+  // and its thumbnail is a child positioned directly above that dot.
   const close=map.getZoom()>=11;
-  if(!close){for(const m of markers)m.remove();markers=[];return;}
-  if(markers.length)return;
-  for(const f of features){
-    const btn=document.createElement("button");btn.className="photo-marker"+(f.properties.media?.type==="video"?" video-marker":"");btn.dataset.memory=f.properties.id;
-    btn.setAttribute("aria-label","Open "+f.properties.title);
-    const active=f===selected;btn.setAttribute("aria-pressed",String(active));btn.classList.toggle("selected",active);
-    const img=document.createElement("img");img.src=f.properties.photo;img.alt="";btn.append(img);
-    btn.addEventListener("click",event=>{event.stopPropagation();select(f);});
-    markers.push(new maplibregl.Marker({element:btn,anchor:"bottom",offset:[0,-8]}).setLngLat(f.geometry.coordinates).addTo(map));
+  if(!markers.length){
+    for(const f of features){
+      const btn=document.createElement("button");btn.className="photo-marker";btn.dataset.memory=f.properties.id;
+      btn.setAttribute("aria-label","Locate "+f.properties.title);
+      const active=f===selected;btn.setAttribute("aria-pressed",String(active));btn.classList.toggle("selected",active);
+      const card=document.createElement("span");card.className="marker-card"+(f.properties.media?.type==="video"?" video-marker":"");
+      const img=document.createElement("img");img.src=f.properties.photo;img.alt="";img.loading="lazy";card.append(img);btn.append(card);
+      btn.addEventListener("click",event=>{event.stopPropagation();select(f,true);});
+      markers.push(new maplibregl.Marker({element:btn,anchor:"center",offset:[0,0],pitchAlignment:"viewport",rotationAlignment:"viewport",opacityWhenCovered:1}).setLngLat(f.geometry.coordinates).addTo(map));
+    }
   }
+  for(const marker of markers)marker.getElement().classList.toggle("show-card",close);
 }
 async function initMap(collection){
   if(!window.maplibregl){status("3D map library unavailable. Your memory is still accessible.");return;}
@@ -111,18 +159,25 @@ async function initMap(collection){
     map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
     map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
     map.on("zoomend",refreshMarkers);
+    // Cancel automation before a manual gesture; marker clicks start a fresh orbit.
+    for(const event of ["pointerdown","touchstart","wheel","keydown"]){
+      map.getContainer().addEventListener(event,()=>{if(rotating)stopOrbit(true);},{capture:true,passive:true});
+    }
     map.once("load",()=>{
-      // Render each memory as its own point at every zoom; no clustering.
+      // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
       map.addSource("memories",{type:"geojson",data:collection,cluster:false});
-      map.addLayer({id:"memory-points",type:"circle",source:"memories",paint:{"circle-color":"#f4dfa5","circle-radius":["interpolate",["linear"],["zoom"],0,5,8,7,11,8,17,9],"circle-stroke-width":2,"circle-stroke-color":"#263e32"}});
-      map.on("click","memory-points",e=>{const f=features.find(x=>x.properties.id===e.features[0].properties.id);if(f)select(f,true);});
-      for(const name of ["memory-points"]){map.on("mouseenter",name,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",name,()=>map.getCanvas().style.cursor="");}
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
-      if(overview)fitAll(0);
+      if(overview)fitAll(0);else updateOrbitControl();
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
-    $("mode").onclick=()=>{is3D=!is3D;$("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);if(overview){fitAll(0);}else{map.easeTo({pitch:is3D?memoryView(selected).pitch:0,bearing:is3D?memoryView(selected).bearing:0});}};
+    $("mode").onclick=()=>{
+      stopOrbit(true);is3D=!is3D;
+      $("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;
+      map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);
+      if(overview){fitAll(0);}else if(is3D){locate(selected);}else{map.easeTo({pitch:0,bearing:0});updateOrbitControl();}
+    };
+    $("orbit").onclick=()=>{if(rotating)stopOrbit(true);else locate(selected,true);};
     $("z").oninput=()=>{$("z-value").textContent=Number($("z").value)+"×";if(is3D)map.setTerrain(terrain());};
     $("reset").onclick=()=>{$("z").value=defaultView.exaggeration;$("z-value").textContent=$("z").value+"×";if(is3D)map.setTerrain(terrain());fitAll();};
   }catch(error){status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);}
