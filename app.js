@@ -11,11 +11,22 @@ const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,
 const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
 function sortedFeatures(){return [...features].sort((a,b)=>captureKey(b).localeCompare(captureKey(a)));}
-function catalogBounds(items){
+// Geographic buffer, not viewport padding: spherical Earth, 50 km.
+const OVERVIEW_BUFFER_KM=50;
+function catalogBounds(items, bufferKm=OVERVIEW_BUFFER_KM){
   if(!items.length)return null;
+  const rad=Math.PI/180, d=bufferKm/6371.0088, mercatorLimit=85.05112878;
   let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;
-  for(const item of items){const [lon,lat]=item.geometry.coordinates;west=Math.min(west,lon);east=Math.max(east,lon);south=Math.min(south,lat);north=Math.max(north,lat);}
-  return [[west,south],[east,north]];
+  for(const item of items){
+    const [lon,lat]=item.geometry.coordinates;
+    const latRad=lat*rad;
+    const deltaLon=Math.abs(latRad)+d>=Math.PI/2?180:Math.asin(Math.sin(d)/Math.cos(latRad))/rad;
+    west=Math.min(west,lon-deltaLon);east=Math.max(east,lon+deltaLon);
+    south=Math.min(south,lat-d/rad);north=Math.max(north,lat+d/rad);
+  }
+  // Use a conservative world-width view if the buffer crosses the dateline.
+  if(west < -180 || east > 180){west=-180;east=180;}
+  return [[west,Math.max(-mercatorLimit,Math.min(mercatorLimit,south))],[east,Math.max(-mercatorLimit,Math.min(mercatorLimit,north))]];
 }
 function overviewPadding(){
   const canvas=map.getContainer(),w=canvas.clientWidth,h=canvas.clientHeight;
@@ -28,10 +39,6 @@ function fitAll(duration=700){
   const url=new URL(location.href);url.searchParams.delete("memory");history.replaceState(null,"",url);
   const bounds=catalogBounds(features);
   map.stop();
-  // A degenerate box is a single location; retain a usable local view.
-  if(bounds[0][0]===bounds[1][0]&&bounds[0][1]===bounds[1][1]){
-    const view=memoryView(selected);map.easeTo({center:bounds[0],zoom:view.zoom,pitch:is3D?view.pitch:0,bearing:is3D?view.bearing:0,padding:zeroPadding,duration});return;
-  }
   // A north-up overview keeps the whole bounding box in frame. Terrain remains enabled.
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
   map.fitBounds(bounds,{padding:overviewPadding(),maxZoom:12.5,bearing:0,pitch:0,duration});
@@ -93,7 +100,7 @@ async function initMap(collection){
     const ix=style.layers.findIndex(l=>l.type==="symbol");
     style.layers.splice(ix<0?style.layers.length:ix,0,{id:"journey-hillshade",type:"hillshade",source:"shade",paint:{"hillshade-shadow-color":"#324438","hillshade-exaggeration":0.4}});
     $("z").value=memoryView(selected).exaggeration;$("z-value").textContent=$("z").value+"×";style.terrain=terrain();
-    const start=memoryView(selected), bounds=catalogBounds(features), broad=overview&&features.length>1;
+    const start=memoryView(selected), bounds=catalogBounds(features), broad=overview;
     const center=broad?[(bounds[0][0]+bounds[1][0])/2,(bounds[0][1]+bounds[1][1])/2]:selected.geometry.coordinates;
     map=new maplibregl.Map({container:"map",style,zoom:broad?3:start.zoom,pitch:broad?0:start.pitch,bearing:broad?0:start.bearing,center,maxPitch:75,maxZoom:17,renderWorldCopies:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
@@ -102,13 +109,11 @@ async function initMap(collection){
     map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
     map.on("zoomend",refreshMarkers);
     map.once("load",()=>{
-      map.addSource("memories",{type:"geojson",data:collection,cluster:true,clusterMaxZoom:10,clusterRadius:55});
-      map.addLayer({id:"clusters",type:"circle",source:"memories",filter:["has","point_count"],paint:{"circle-color":"#365443","circle-radius":20,"circle-stroke-width":2,"circle-stroke-color":"#e4d6aa"}});
-      map.addLayer({id:"cluster-count",type:"symbol",source:"memories",filter:["has","point_count"],layout:{"text-field":["get","point_count_abbreviated"],"text-size":13},paint:{"text-color":"#ffffff"}});
-      map.addLayer({id:"memory-points",type:"circle",source:"memories",maxzoom:11,filter:["!",["has","point_count"]],paint:{"circle-color":"#e4d6aa","circle-radius":8,"circle-stroke-width":2,"circle-stroke-color":"#365443"}});
-      map.on("click","clusters",async e=>{const feature=e.features[0];const zoom=await map.getSource("memories").getClusterExpansionZoom(feature.properties.cluster_id);map.easeTo({center:feature.geometry.coordinates,zoom});});
+      // Render each memory as its own point at every zoom; no clustering.
+      map.addSource("memories",{type:"geojson",data:collection,cluster:false});
+      map.addLayer({id:"memory-points",type:"circle",source:"memories",paint:{"circle-color":"#f4dfa5","circle-radius":["interpolate",["linear"],["zoom"],0,5,8,7,11,8,17,9],"circle-stroke-width":2,"circle-stroke-color":"#263e32"}});
       map.on("click","memory-points",e=>{const f=features.find(x=>x.properties.id===e.features[0].properties.id);if(f)select(f,true);});
-      for(const name of ["clusters","memory-points"]){map.on("mouseenter",name,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",name,()=>map.getCanvas().style.cursor="");}
+      for(const name of ["memory-points"]){map.on("mouseenter",name,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",name,()=>map.getCanvas().style.cursor="");}
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
       if(overview)fitAll(0);
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");

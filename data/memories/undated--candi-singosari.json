@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "candi-singosari",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      112.663912,
+      -7.887751
+    ]
+  },
+  "properties": {
+    "id": "candi-singosari",
+    "title": "Candi Singosari",
+    "place": "Singosari, Malang, East Java, Indonesia",
+    "photo": "assets/photos/undated--candi-singosari.webp",
+    "alt": "Two visitors standing in front of Candi Singosari, a historic stone temple.",
+    "note": "",
+    "locationSource": "Owner-confirmed landmark; national cultural heritage registry: https://budaya.data.kemdikbud.go.id/cagarbudaya/objek/KB000412",
+    "locationAccuracy": "Approximate landmark reference; not GPS-verified",
+    "capture": {
+      "date": null,
+      "time": null,
+      "timezone": null,
+      "precision": "unknown",
+      "source": "unknown",
+      "verified": false,
+      "originalFilename": "IMG_5381.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}

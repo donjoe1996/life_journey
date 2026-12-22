@@ -15,7 +15,7 @@ The capture date in the record is authoritative. Use YYYY-MM-DD--<stable-id> for
 
 The Add Memory page automatically generates the filenames using the shared `MemoryStore.expectedPaths(record)` function. When creating a memory manually or through an AI assistant, use the same function. If a corrected date changes the expected name, rename the photo and record, update the JSON photo path and the index together in one PR. Use a unique ID; collisions are rejected.
 
-Validate the catalog before committing: `node scripts/check-catalog.cjs`. This checks naming, matching photos, duplicate IDs, index paths, and unindexed files.
+Validate the catalog before committing: `node scripts/check-catalog.cjs`. Check map extent and point-layer rules with `node scripts/check-map.cjs`. This checks naming, matching photos, duplicate IDs, index paths, and unindexed files.
 
 ## Add or edit a memory
 1. Open Add memory from the atlas. Drop/select a photo, review extracted GPS and capture date, or click the terrain/enter coordinates.
@@ -27,7 +27,7 @@ Validate the catalog before committing: `node scripts/check-catalog.cjs`. This c
 The catalog and photos are public in GitHub; website visitors never need to authenticate. Do not commit private photos, exact sensitive locations, credentials or unreviewed metadata. No files are uploaded by the editor; publishing requires authenticated GitHub access.
 
 ## Map extent
-The atlas opens at the bounding box of every catalog point (west/south/east/north), with viewport-dependent padding. Fit all photos recomputes the extent from the loaded catalog and returns to a north-up overview; terrain remains enabled unless 2D is selected. A direct `?memory=<id>` link or selection retains the memory's preferred local 3D view. When a new JSON record is added to the index, its coordinate automatically contributes to the default extent; no hard-coded map bounds are needed.
+The atlas opens at the bounding box of every catalog point with a 50 km geographic buffer (spherical Earth, WGS84 coordinates), plus viewport-dependent screen padding. Fit all photos recomputes this extent from the loaded catalog, including single-point catalogs, and returns to a north-up overview; terrain remains enabled unless 2D is selected. The camera conservatively uses world-width bounds if the buffered extent crosses the antimeridian, and clamps latitude to Web Mercator limits. A direct `?memory=<id>` link or selection retains the memory's preferred local 3D view. Every photo is rendered as an individual clickable map point at all zoom levels, without clustering; nearby points may overlap at wide scales. Photo thumbnails still appear at zoom 11 and closer. When a new JSON record is added to the index, its coordinates automatically contribute to the default extent; no hard-coded map bounds are needed.
 
 ## Run
 Open https://donjoe1996.github.io/life_journey/ or use `python3 -m http.server 8000` locally. Internet access is needed for MapLibre GL JS, OpenFreeMap Liberty, Mapzen Terrarium terrain tiles, and exifr (photo metadata extraction). Terrain defaults to 1× vertical exaggeration. No photogrammetric camera orientation is inferred.
