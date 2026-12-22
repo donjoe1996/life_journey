@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "istana-siak",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      102.048922,
+      0.79474
+    ]
+  },
+  "properties": {
+    "id": "istana-siak",
+    "title": "Istana Siak Sri Indrapura",
+    "place": "Siak, Riau, Indonesia",
+    "photo": "assets/photos/2023-07-12--istana-siak.webp",
+    "alt": "A visitor standing on a garden path in front of Istana Siak, with palm trees and landscaped grounds.",
+    "note": "",
+    "locationSource": "Owner-confirmed landmark; national cultural heritage registry: https://budaya.data.kemdikbud.go.id/cagarbudaya/objek/KB000709",
+    "locationAccuracy": "Approximate landmark reference; not GPS-verified",
+    "capture": {
+      "date": "2023-07-12",
+      "time": null,
+      "timezone": null,
+      "precision": "date",
+      "source": "owner-confirmed",
+      "verified": false,
+      "originalFilename": "IMG-20230712-WA0041.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
