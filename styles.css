@@ -170,3 +170,21 @@ body[data-view=explore] #chronicle-panel{display:none}
 #fit-footprint{margin-left:auto;font-size:11px;padding:4px 9px}
 #footprint-legend>span{color:#dbd9ca}
 @media(max-width:740px){#footprint-legend{bottom:34px;left:9px;padding:7px 9px}#map-status{top:115px}}
+
+/* The footprint action stays available while the map initializes. */
+#sumatra-footprint{opacity:1;background:#263b2f;border-color:#aa9462;font-weight:600}
+#sumatra-footprint[aria-busy=true]{color:#f0deb0;background:#4d4731;border-color:#c5a34f}
+#sumatra-footprint[aria-pressed=true]{background:#5a4e32;border-color:#c5a34f}
+
+/* Multiple regional overlays, with an independent visibility and fit action. */
+#footprints-toggle{color:#f0deb0;background:#263b2f;border-color:#aa9462;font-weight:600}
+#footprints-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:5;width:min(310px,calc(100vw - 24px));display:grid;padding:7px;background:#1b2b23f7;border:1px solid #778c74;border-radius:10px;box-shadow:0 6px 20px #0005}
+.footprint-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 4px}
+.footprint-row+.footprint-row{border-top:1px solid #45574b}
+.footprint-row strong,.footprint-row small{display:block}
+.footprint-row strong{font-size:14px}
+.footprint-row small{font-size:11px;color:var(--muted);margin-top:4px}
+.footprint-row button{padding:7px 9px;min-height:34px;font-size:12px}
+.footprint-row button[aria-pressed=true]{color:#f0deb0;background:#5a4e32;border-color:#c5a34f}
+.footprint-row button[aria-busy=true]{color:#f0deb0}
+@media(max-width:740px){#footprints-menu{padding:5px;max-width:calc(100vw - 55px)}.footprint-row{padding:6px 4px}.footprint-row button{padding:6px 8px}}

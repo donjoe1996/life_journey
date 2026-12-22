@@ -5,8 +5,15 @@ const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
-let footprintData=null,footprintVisible=false,footprintPending=false;
-const FOOTPRINT_SOURCE="sumatra-footprint",FOOTPRINT_LAYER="sumatra-footprint-fill";
+const footprints={
+  sumatra:{title:"Sumatra",date:"Dec 2020 – Apr 2023",file:"sumatra-2020-2023.geojson",buffer:50},
+  bangka:{title:"Bangka",date:"12–17 Dec 2022",file:"bangka-2022.geojson",buffer:12},
+  belitung:{title:"Belitung",date:"18–21 Dec 2022",file:"belitung-2022.geojson",buffer:12}
+};
+const footprintIds=Object.keys(footprints),footprintStates=Object.fromEntries(footprintIds.map(id=>[id,{data:null,visible:false,pending:false,requested:false}]));
+let focusedFootprint=null,footprintIntent=0;
+const footprintParam=params=>footprintIds.includes(params.get("footprint"))?params.get("footprint"):null;
+const sourceId=id=>id+"-footprint",layerId=id=>id+"-footprint-fill";
 let orbitToken=0,orbitListener=null,rotating=false;
 let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
 
@@ -48,59 +55,85 @@ function fitAll(duration=700){
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
   map.fitBounds(bounds,{padding:overviewPadding(),maxZoom:12.5,bearing:0,pitch:0,duration});
 }
-function footprintBounds(data){
-  // Reuse the same WGS84 50 km extent calculation on the coverage vertices.
+function footprintBounds(data,buffer=50){
   const vertices=data.features.flatMap(f=>f.geometry.coordinates[0].map(coordinates=>({geometry:{coordinates}})));
-  return catalogBounds(vertices);
+  return catalogBounds(vertices,buffer);
 }
-function fitFootprint(){
-  if(!ready||!footprintVisible||!footprintData||currentView!=="explore")return;
+function closeFootprintMenu(){
+  $("footprints-menu").hidden=true;
+  $("footprints-toggle").setAttribute("aria-expanded","false");
+}
+function fitFootprint(id=focusedFootprint){
+  const state=footprintStates[id],config=footprints[id];
+  if(!ready||!state?.visible||!state.data||currentView!=="explore")return;
+  focusedFootprint=id;footprintUI();closeFootprintMenu();
   overview=true;stopOrbit(true);
-  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");url.searchParams.set("footprint","sumatra");history.replaceState(null,"",url);
+  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");url.searchParams.set("footprint",id);history.replaceState(null,"",url);
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
-  map.fitBounds(footprintBounds(footprintData),{padding:overviewPadding(),maxZoom:10,pitch:0,bearing:0,duration:700});
+  map.fitBounds(footprintBounds(state.data,config.buffer),{padding:overviewPadding(),maxZoom:12,pitch:0,bearing:0,duration:700});
 }
 function footprintUI(){
-  $("sumatra-footprint").setAttribute("aria-pressed",String(footprintVisible));
-  $("sumatra-footprint").textContent=footprintPending?"Loading footprint…":footprintVisible?"Hide footprint":"Sumatra footprint";
-  $("sumatra-footprint").disabled=!ready||footprintPending;
-  $("footprint-legend").hidden=!footprintVisible;
+  const visible=footprintIds.filter(id=>footprintStates[id].visible);
+  if(!visible.includes(focusedFootprint))focusedFootprint=visible.at(-1)||null;
+  $("footprints-toggle").textContent="Footprints"+(visible.length?" ("+visible.length+")":"")+" ▾";
+  for(const id of footprintIds){
+    const state=footprintStates[id],btn=$("toggle-"+id);
+    btn.setAttribute("aria-pressed",String(state.visible));
+    btn.setAttribute("aria-busy",String(state.pending||state.requested));
+    btn.textContent=state.pending?"Loading…":state.requested?"Waiting…":state.visible?"Hide":"Show";
+    btn.disabled=false;
+    $("fit-"+id).disabled=!state.visible||!ready;
+  }
+  $("footprint-legend").hidden=!focusedFootprint;
+  if(focusedFootprint){
+    $("footprint-legend-title").textContent=footprints[focusedFootprint].title+" footprint"+(visible.length>1?" · "+visible.length+" active":"");
+    $("footprint-legend-date").textContent=footprints[focusedFootprint].date+" · Approximate coverage";
+  }
 }
-async function showFootprint(focus=true){
-  if(!ready||footprintPending)return;
-  if(footprintVisible){if(focus)fitFootprint();return;}
-  footprintPending=true;footprintUI();
-  const initialUrl=location.href;
+async function showFootprint(id,focus=true){
+  const state=footprintStates[id],config=footprints[id];
+  if(!state||state.pending)return;
+  if(!ready){
+    state.requested=true;footprintUI();
+    if(catalog&&!mapLoading&&!map)navigate("explore");
+    return;
+  }
+  state.requested=false;
+  if(state.visible){if(focus)fitFootprint(id);return;}
+  state.pending=true;footprintUI();
+  const initialUrl=location.href,intent=focus?++footprintIntent:footprintIntent;
   try{
-    if(!footprintData){
-      const response=await fetch("./data/footprints/sumatra-2020-2023.geojson");
+    if(!state.data){
+      const response=await fetch("./data/footprints/"+config.file,{signal:globalThis.AbortSignal?.timeout?.(15000)});
       if(!response.ok)throw Error("Footprint unavailable");
       const data=await response.json();
       if(data.type!=="FeatureCollection"||!data.features.length||!data.features.every(f=>f.geometry.type==="Polygon"))throw Error("Invalid footprint data");
-      footprintData=data;
+      state.data=data;
     }
-    if(!map.getSource(FOOTPRINT_SOURCE)){
-      map.addSource(FOOTPRINT_SOURCE,{type:"geojson",data:footprintData});
-      // Place the overlay under basemap labels. Photo DOM markers remain on top.
+    if(!map.getSource(sourceId(id)))map.addSource(sourceId(id),{type:"geojson",data:state.data});
+    if(!map.getLayer(layerId(id))){
       const symbol=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
-      map.addLayer({id:FOOTPRINT_LAYER,type:"fill",source:FOOTPRINT_SOURCE,paint:{
-        "fill-color":"#c5a34f","fill-opacity":["interpolate",["linear"],["zoom"],3,0.72,8,0.43,13,0.19],
+      map.addLayer({id:layerId(id),type:"fill",source:sourceId(id),paint:{
+        "fill-color":"#c5a34f","fill-opacity":["interpolate",["linear"],["zoom"],3,0.72,8,0.48,13,0.26],
         "fill-outline-color":"#a18038","fill-antialias":true
       }},symbol);
     }
-    map.setLayoutProperty(FOOTPRINT_LAYER,"visibility","visible");
-    footprintVisible=true;
-    if(currentView==="explore"&&initialUrl===location.href){
-      const url=new URL(location.href);url.searchParams.set("footprint","sumatra");history.replaceState(null,"",url);
-      if(focus)fitFootprint();
+    map.setLayoutProperty(layerId(id),"visibility","visible");
+    state.visible=true;
+    if(currentView==="explore"&&initialUrl===location.href&&intent===footprintIntent){
+      focusedFootprint=id;
+      if(focus)fitFootprint(id);
     }
-  }catch(error){toast("Could not load the Sumatra footprint. Tap to retry.");console.warn(error);}
-  finally{footprintPending=false;footprintUI();}
+  }catch(error){toast("Could not load the "+config.title+" footprint. Tap to retry.");console.warn(error);}
+  finally{state.pending=false;footprintUI();}
 }
-function hideFootprint(){
-  if(map?.getLayer(FOOTPRINT_LAYER))map.setLayoutProperty(FOOTPRINT_LAYER,"visibility","none");
-  footprintVisible=false;footprintUI();
-  const url=new URL(location.href);url.searchParams.delete("footprint");history.replaceState(null,"",url);
+function hideFootprint(id){
+  const state=footprintStates[id];if(!state)return;
+  state.requested=false;
+  if(map?.getLayer(layerId(id)))map.setLayoutProperty(layerId(id),"visibility","none");
+  state.visible=false;footprintUI();
+  const url=new URL(location.href);
+  if(url.searchParams.get("footprint")===id){url.searchParams.delete("footprint");history.replaceState(null,"",url);}
 }
 function updateOrbitControl(){
   const button=$("orbit");
@@ -223,6 +256,7 @@ function panel(mode){
   $("explore").setAttribute("aria-pressed",String(explore));
   $("chronicle").setAttribute("aria-pressed",String(!explore));
   if(!explore){
+    for(const state of Object.values(footprintStates))state.requested=false;footprintUI();closeFootprintMenu();
     stopOrbit(true);
     if(changed)requestAnimationFrame(()=>{if(currentView==="chronicle")window.scrollTo(0,galleryScroll);});
   }else if(changed){
@@ -247,14 +281,14 @@ function navigate(mode, f=null, push=true){
   if(ready){
     map.resize();
     if(f)locate(f);else fitAll();
-    if(url.searchParams.get("footprint")==="sumatra")showFootprint(!f);
+    const id=footprintParam(url.searchParams);if(id)showFootprint(id,!f);
   }
   else if(!mapLoading&&!map){mapLoading=true;initMap(catalog).finally(()=>{mapLoading=false;});}
 }
 function routeFromUrl(push=false){
   const params=new URLSearchParams(location.search);
   const linked=features.find(f=>f.properties.id===params.get("memory"));
-  navigate(linked||params.get("view")==="map"||params.get("footprint")==="sumatra"?"explore":"chronicle",linked||null,push);
+  navigate(linked||params.get("view")==="map"||footprintParam(params)?"explore":"chronicle",linked||null,push);
 }
 function select(f,fly=false,writeLink=true){
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
@@ -366,9 +400,11 @@ async function initMap(collection){
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
       footprintUI();
       if(currentView==="explore"){
-        const wantsFootprint=new URLSearchParams(location.search).get("footprint")==="sumatra";
+        const wantsFootprint=footprintParam(new URLSearchParams(location.search));
         map.resize();if(overview)fitAll(0);else locate(selected);
-        if(wantsFootprint)showFootprint(overview);
+        for(const id of footprintIds){
+          if(footprintStates[id].requested||id===wantsFootprint)showFootprint(id,footprintStates[id].requested||overview);
+        }
       }else updateOrbitControl();
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
@@ -384,13 +420,21 @@ async function initMap(collection){
     $("reset").onclick=()=>{$("z").value=defaultView.exaggeration;$("z-value").textContent=$("z").value+"×";if(is3D)map.setTerrain(terrain());fitAll();};
   }catch(error){
     if(map&&!ready){map.remove();map=undefined;markers=[];}
+    for(const state of Object.values(footprintStates))state.requested=false;footprintUI();closeFootprintMenu();
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
 $("view-map").addEventListener("click",()=>navigate("explore"));
-$("sumatra-footprint").addEventListener("click",()=>footprintVisible?hideFootprint():showFootprint());
-$("fit-footprint").addEventListener("click",fitFootprint);
+$("footprints-toggle").addEventListener("click",()=>{
+  const opening=$("footprints-menu").hidden;
+  $("footprints-menu").hidden=!opening;$("footprints-toggle").setAttribute("aria-expanded",String(opening));
+});
+for(const id of footprintIds){
+  $("toggle-"+id).addEventListener("click",()=>footprintStates[id].visible?hideFootprint(id):showFootprint(id));
+  $("fit-"+id).addEventListener("click",()=>fitFootprint(id));
+}
+$("fit-footprint").addEventListener("click",()=>fitFootprint());
 $("chronicle").addEventListener("click",()=>navigate("chronicle"));
 $("back-chronicle").addEventListener("click",()=>navigate("chronicle"));
 globalThis.window?.addEventListener?.("popstate",()=>{if(catalog)routeFromUrl();});
@@ -430,4 +474,5 @@ $("share").addEventListener("click",async()=>{
   $("title").textContent="No memory available";
   status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);
 }})();
+
 

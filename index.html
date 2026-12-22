@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A personal atlas of places, moments and memories.">
   <title>Life Journey — Personal atlas</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261223-footprints3">
   <script src="./memory-store.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=20261223-footprints3" defer></script>
   <script src="./soundtrack.js" defer></script>
 </head>
 <body data-view="chronicle">
@@ -39,14 +39,19 @@
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
         <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
-        <button id="sumatra-footprint" type="button" aria-pressed="false" disabled>Sumatra footprint</button>
+        <button id="footprints-toggle" type="button" aria-expanded="false" aria-controls="footprints-menu">Footprints ▾</button>
         <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
+        <div id="footprints-menu" hidden aria-label="Regional footprint layers">
+          <div class="footprint-row"><div><strong>Sumatra</strong><small>Dec 2020 – Apr 2023</small></div><button id="toggle-sumatra" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-sumatra" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Bangka</strong><small>12–17 Dec 2022</small></div><button id="toggle-bangka" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bangka" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Belitung</strong><small>18–21 Dec 2022</small></div><button id="toggle-belitung" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-belitung" type="button" disabled>Fit</button></div>
+        </div>
       </div>
       <div id="footprint-legend" hidden>
-        <div><span class="footprint-swatch" aria-hidden="true"></span><strong>Sumatra footprint</strong><button id="fit-footprint" type="button">Fit</button></div>
-        <span>Dec 2020 – Apr 2023 · Approximate coverage</span>
+        <div><span class="footprint-swatch" aria-hidden="true"></span><strong id="footprint-legend-title">Footprints</strong><button id="fit-footprint" type="button">Fit</button></div>
+        <span id="footprint-legend-date">Approximate coverage</span>
       </div>
       <div id="map-status" role="status">Loading terrain…</div>
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
@@ -81,5 +86,6 @@
   <audio id="soundtrack-audio" src="./assets/music/soundtrack-00.mp3" preload="metadata"></audio>
 </body>
 </html>
+
 
 
