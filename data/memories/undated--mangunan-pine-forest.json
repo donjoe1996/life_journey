@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "mangunan-pine-forest",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      110.429778,
+      -7.929472
+    ]
+  },
+  "properties": {
+    "id": "mangunan-pine-forest",
+    "title": "Mangunan Pine Forest",
+    "place": "Dlingo, Bantul, Yogyakarta, Indonesia",
+    "photo": "assets/photos/undated--mangunan-pine-forest.webp",
+    "alt": "Two people standing together among tall pine trees, looking into the sunlit forest.",
+    "note": "",
+    "locationSource": "Owner-confirmed forest; BIG Geoheritage atlas 2024, Lava Purba Mangunan reference point within the forest: https://www.big.go.id/uploads/content/produk/ebook/Geoheritage.pdf#page=72",
+    "locationAccuracy": "Approximate forest reference; not GPS-verified",
+    "capture": {
+      "date": null,
+      "time": null,
+      "timezone": null,
+      "precision": "unknown",
+      "source": "unknown",
+      "verified": false,
+      "originalFilename": "IMG_2225.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
