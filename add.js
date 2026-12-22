@@ -47,16 +47,19 @@ $("editor").onsubmit=async e=>{
   if(!file)throw Error("Select a photo first.");
   const c=recordCoords();if(!c)throw Error("Enter valid latitude and longitude.");
   index=await MemoryStore.loadIndex();
-  const id=val("id");if(index.memories.includes("memories/"+id+".json"))throw Error("This memory ID already exists.");
+  const id=val("id");const catalog=await MemoryStore.load();if(catalog.features.some(f=>f.id===id))throw Error("This memory ID already exists.");
   if(val("time")&&!val("date"))throw Error("Enter a date when recording a capture time.");
   const record={schemaVersion:1,type:"Feature",id,geometry:{type:"Point",coordinates:c},properties:{id,title:val("title"),place:val("place"),photo:"assets/photos/"+id+".webp",alt:val("alt"),note:val("note"),locationSource:source,locationAccuracy:val("accuracy"),capture:{date:val("date")||null,time:val("time")||null,timezone:val("zone")||null,precision:val("time")?"time":val("date")?"day":"unknown"},terrain:{elevationMeters:val("elevation")?Number(val("elevation")):null,elevationSource:val("elevation-source")||null,verticalDatum:null},view:{zoom:12.5,pitch:60,bearing:24,exaggeration:1}}};
+  const paths=MemoryStore.expectedPaths(record);
+  record.properties.photo=paths.photo;
+  if(index.memories.includes(paths.record)||catalog.features.some(f=>f.properties.photo===paths.photo))throw Error("Filename already exists. Choose a different memory ID.");
   MemoryStore.validate(record);
-  const image=await optimize(file);generated={record,image,index:{...index,memories:[...index.memories,"memories/"+id+".json"]}};
-  $("output").textContent=JSON.stringify(record,null,2);$("result").textContent="Files prepared locally. Review before committing."; $("exports").hidden=false;
+  const image=await optimize(file);generated={record,image,paths,index:{...index,memories:[...index.memories,paths.record].sort()}};
+  $("output").textContent=JSON.stringify(record,null,2);$("result").textContent="Files prepared locally with matching date-first filenames. Review before committing."; $("exports").hidden=false;
  }catch(error){$("result").textContent=error.message;}
 };
-$("download-image").onclick=()=>generated&&download(generated.image,generated.record.id+".webp");
-$("download-record").onclick=()=>generated&&download(jsonBlob(generated.record),generated.record.id+".json");
+$("download-image").onclick=()=>generated&&download(generated.image,generated.paths.stem+".webp");
+$("download-record").onclick=()=>generated&&download(jsonBlob(generated.record),generated.paths.stem+".json");
 $("download-index").onclick=()=>generated&&download(jsonBlob(generated.index),"index.json");
 (async()=>{try{
  if(!window.maplibregl)throw Error();

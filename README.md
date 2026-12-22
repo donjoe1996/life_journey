@@ -4,16 +4,23 @@ A geography-first personal photo atlas. Plain HTML, CSS and JavaScript on GitHub
 
 ## Data contract (schema version 1)
 - `data/index.json`: lists relative JSON record paths. The index has no photo metadata.
-- `data/memories/<id>.json`: one independent JSON document per photo, a valid WGS84 GeoJSON Point Feature, with coordinates in [longitude, latitude] order.
-- `assets/photos/<id>.webp`: display-optimized image, separate from the record.
+- `data/memories/<date>--<id>.json`: one independent JSON document per photo, a valid WGS84 GeoJSON Point Feature, with coordinates in [longitude, latitude] order.
+- `assets/photos/<date>--<id>.webp`: display-optimized image, separate from the record.
 - `memory-store.js`: loads and validates records, assembles a FeatureCollection at runtime. Redesign the layout independently.
 
 Each record has an immutable unique ID, title, place, photo path, alt text, note, coordinate source and accuracy; capture date (ISO YYYY-MM-DD), optional local time and time zone or offset, and precision; optional terrain elevation in metres, source and vertical datum; optional preferred view (zoom, pitch, bearing, exaggeration). Unknown values are null, never invented. The view is presentation metadata, not a measurement of the terrain. Geometry remains the authoritative location.
 
+## Date-first filenames
+The capture date in the record is authoritative. Use YYYY-MM-DD--<stable-id> for both the image and JSON; if the date is unknown, use undated--<stable-id>. For legacy IDs that already end in the exact YYYYMMDD date, the redundant date suffix is removed from the filename only. The actual record ID never changes, so share links remain valid. Example: `2024-10-06--mount-agung.webp` / `2024-10-06--mount-agung.json`. Unknown date: `undated--pelawangan`. Do not substitute upload dates for missing capture dates.
+
+The Add Memory page automatically generates the filenames using the shared `MemoryStore.expectedPaths(record)` function. When creating a memory manually or through an AI assistant, use the same function. If a corrected date changes the expected name, rename the photo and record, update the JSON photo path and the index together in one PR. Use a unique ID; collisions are rejected.
+
+Validate the catalog before committing: `node scripts/check-catalog.cjs`. This checks naming, matching photos, duplicate IDs, index paths, and unindexed files.
+
 ## Add or edit a memory
 1. Open Add memory from the atlas. Drop/select a photo, review extracted GPS and capture date, or click the terrain/enter coordinates.
 2. Enter title, ID and any notes. Review the coordinates for public sharing.
-3. Prepare files. The browser re-encodes the image as WebP (max 1600 px), without copying EXIF. Download the photo, record and updated index.
+3. Prepare files. The browser re-encodes the image as WebP (max 1600 px), without copying EXIF. Download the matching date-first photo, record and updated index.
 4. Commit the image into assets/photos/, the record into data/memories/, and replace data/index.json together in a branch/PR. For multiple additions, use the latest index each time or merge their paths before committing.
 5. To update an existing record, edit its JSON or replace its image while preserving the ID. The editor currently exports new records only.
 
