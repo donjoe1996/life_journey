@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "rapp-mill-aerial",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      101.8883,
+      0.4406
+    ]
+  },
+  "properties": {
+    "id": "rapp-mill-aerial",
+    "title": "RAPP Mill — Aerial View",
+    "place": "Pangkalan Kerinci, Pelalawan, Riau, Indonesia",
+    "photo": "assets/photos/2022-10-03--rapp-mill-aerial.webp",
+    "alt": "A passenger wearing a headset and safety harness in a helicopter, with a pulp mill and surrounding landscape visible through the window.",
+    "note": "",
+    "locationSource": "Owner-confirmed mill vicinity; Kerinci Mill power station site reference (Global Energy Monitor): https://www.gem.wiki/Kerinci_Mill_power_station",
+    "locationAccuracy": "Approximate ground reference near the mill; not helicopter GPS",
+    "capture": {
+      "date": "2022-10-03",
+      "time": null,
+      "timezone": null,
+      "precision": "date",
+      "source": "filename",
+      "verified": false,
+      "originalFilename": "IMG-20221003-WA0067.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
