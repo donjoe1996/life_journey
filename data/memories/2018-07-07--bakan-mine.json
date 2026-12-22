@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "bakan-mine",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      124.311667,
+      0.571944
+    ]
+  },
+  "properties": {
+    "id": "bakan-mine",
+    "title": "Bakan Mine — J Resources",
+    "place": "Lolayan, Bolaang Mongondow, North Sulawesi, Indonesia",
+    "photo": "assets/photos/2018-07-07--bakan-mine.webp",
+    "alt": "A person wearing a hard hat and high-visibility vest at a mining site, with earthworks and forested hills behind.",
+    "note": "2018 field visit.",
+    "locationSource": "Owner-confirmed Bakan Mine; site reference from International Cyanide Management Institute: https://cyanidecode.org/sig-directory-type/pt-j-resources-nusantara-indonesia/",
+    "locationAccuracy": "Approximate mine site reference; not GPS-verified",
+    "capture": {
+      "date": "2018-07-07",
+      "time": "07:55:24",
+      "timezone": null,
+      "precision": "time",
+      "source": "filename",
+      "verified": false,
+      "originalFilename": "20180707_075524.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
