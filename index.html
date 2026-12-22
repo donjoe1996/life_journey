@@ -20,6 +20,7 @@
       <button id="explore" aria-pressed="true">Explore</button>
       <button id="chronicle" aria-pressed="false">Chronicle</button>
       <a class="add-link" href="./add.html">Add memory</a>
+      <button id="soundtrack-toggle" type="button" aria-label="Play soundtrack" aria-pressed="false" title="Play or pause soundtrack">♪</button>
       <button id="share" class="share">Share <span aria-hidden="true">↗</span></button>
     </nav>
   </header>
@@ -30,12 +31,12 @@
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
         <button id="reset" disabled>Fit all photos</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
+      <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
       </div>
       <div id="map-status" role="status">Loading terrain…</div>
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
     </section>
-    <aside class="drawer atlas-drawer" aria-label="Selected memory">
-      <div class="memory-scroll">
+    <aside class="drawer" aria-label="Selected memory">
       <div id="memory-panel">
         <div class="eyebrow" id="memory-count"></div>
         <h1 id="title">Loading memory…</h1>
@@ -54,12 +55,6 @@
         <h1>Chronicle</h1>
         <ul id="entries"></ul>
       </section>
-      </div>
-      <section id="soundtrack" class="soundtrack" aria-label="Journey soundtrack">
-        <div class="soundtrack-header"><strong>Soundtrack</strong><button id="soundtrack-toggle" type="button" aria-expanded="true" aria-controls="soundtrack-player">Hide</button></div>
-        <div id="soundtrack-player" class="soundtrack-player" aria-label="YouTube music video"></div>
-        <p id="soundtrack-hint">If playback does not start, press play. <a href="https://youtu.be/zXGuGHoH2Ag" target="_blank" rel="noopener noreferrer">Open on YouTube</a></p>
-      </section>
     </aside>
     <section class="timeline" aria-label="Chronicle timeline">
       <div><strong>Chronicle</strong><span id="timeline-summary"></span></div>
@@ -72,5 +67,6 @@
     <p id="lightbox-caption"></p>
   </dialog>
   <div id="toast" role="status" hidden></div>
+  <audio id="soundtrack-audio" src="./assets/music/soundtrack.mp3" preload="metadata" autoplay loop></audio>
 </body>
 </html>
