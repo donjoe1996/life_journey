@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "pelawangan",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      116.44039212803884,
+      -8.393945095691283
+    ]
+  },
+  "properties": {
+    "id": "pelawangan",
+    "title": "Pelawangan",
+    "place": "Mount Rinjani, Lombok, Indonesia",
+    "photo": "assets/photos/pelawangan.webp",
+    "alt": "Two hikers with backpacks on a grassy mountain trail.",
+    "note": "",
+    "locationSource": "Manually provided by the owner",
+    "locationAccuracy": "Approximate photo location; not GPS-verified",
+    "capture": {
+      "date": null,
+      "time": null,
+      "timezone": null,
+      "precision": "unknown"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
