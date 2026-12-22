@@ -8,7 +8,9 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="./styles.css">
   <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
+  <script src="./memory-store.js" defer></script>
   <script src="./app.js" defer></script>
+  <style>.add-link{font-size:13px;color:var(--accent);text-decoration:none;white-space:nowrap}@media(max-width:420px){header .brand{font-size:15px}nav{gap:3px}.add-link{font-size:11px}}</style>
 </head>
 <body>
   <header>
@@ -16,6 +18,7 @@
     <nav aria-label="Explore memories">
       <button id="explore" aria-pressed="true">Explore</button>
       <button id="chronicle" aria-pressed="false">Chronicle</button>
+      <a class="add-link" href="./add.html">Add memory</a>
       <button id="share" class="share">Share <span aria-hidden="true">↗</span></button>
     </nav>
   </header>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Add memory · Life Journey</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"><link rel="stylesheet" href="./styles.css">
+<style>main.editor{display:block;max-width:1120px;margin:auto;width:100%;padding:24px;overflow:auto}.editor-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px}.editor label{display:grid;gap:5px;font-size:13px;color:var(--muted);margin:12px 0}.editor input,.editor textarea,.editor select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px;background:#263930;color:var(--text);width:100%}.editor input[type=checkbox]{width:auto}.editor .confirm{display:flex;align-items:start;gap:8px}.editor .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.editor #picker-map{height:330px;background:#375244;border-radius:8px;overflow:hidden}.editor #preview{max-height:280px;width:100%;object-fit:contain;border-radius:8px;margin-top:12px}.editor .help{font-size:13px;line-height:1.5;color:var(--muted)}.editor .exports{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.editor #drop{padding:18px;border:1px dashed var(--green);border-radius:8px}.editor #output{white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto}.add-link{font-size:13px;color:var(--accent);text-decoration:none;white-space:nowrap}@media(max-width:740px){main.editor{padding:16px}.editor-layout{grid-template-columns:1fr}}</style>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script><script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" defer></script><script src="./memory-store.js" defer></script><script src="./add.js" defer></script></head><body>
+<header><a class="brand" href="./">◈ Life Journey</a><a class="add-link" href="./">Back to atlas</a></header>
+<main class="editor"><h1>Add memory</h1><p class="help">Prepare a photo and reusable geographic record locally. Nothing is published automatically.</p>
+<form id="editor"><div class="editor-layout"><section>
+<div id="drop"><label>Choose or drop an image<input id="file" type="file" accept="image/*"></label><p id="exif-status" class="help">GPS and capture metadata are read when available.</p></div><img id="preview" alt="Selected photo preview" hidden>
+<label>Title<input id="title" required placeholder="A memory"></label><label>Memory ID<input id="id" required pattern="[a-z0-9][a-z0-9-]*" placeholder="unique-memory-id"></label><label>Place<input id="place" placeholder="Place name"></label>
+<label>Reflection<textarea id="note" rows="3"></textarea></label><label>Photo description<input id="alt" placeholder="Describe the photo"></label></section>
+<section><div id="picker-map" aria-label="Click map to set photo location"></div><p class="help" id="map-message">Click map or enter coordinates manually.</p>
+<div class="pair"><label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" required></label><label>Longitude<input id="lon" type="number" step="any" min="-180" max="180" required></label></div>
+<label>Location accuracy<select id="accuracy"><option>Approximate photo location; not GPS-verified</option><option>Owner-confirmed photo location</option><option>EXIF GPS; not independently verified</option></select></label>
+<div class="pair"><label>Capture date<input id="date" type="date"></label><label>Capture time<input id="time" type="time" step="1"></label></div>
+<label>Time zone or UTC offset<input id="zone" placeholder="Optional e.g. UTC+08:00"></label>
+<label>Elevation (m) — optional<input id="elevation" type="number" step="any"></label>
+<label>Elevation source / vertical datum<input id="elevation-source" placeholder="Optional source and datum"></label>
+<label class="confirm"><input type="checkbox" id="confirm" required>I reviewed the photo and its public location.</label>
+<button class="primary" type="submit">Prepare memory files</button><p id="result" role="status" class="help"></p>
+</section></div></form>
+<section id="exports" hidden><h2>Ready for GitHub</h2><p class="help">Upload the image to assets/photos/, JSON record to data/memories/, and replace data/index.json in the same commit or PR.</p><div class="exports"><button id="download-image">Download WebP</button><button id="download-record">Download memory JSON</button><button id="download-index">Download updated index</button></div><pre id="output"></pre></section></main></body></html>

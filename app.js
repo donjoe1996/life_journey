@@ -1,12 +1,14 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const initial = {center:[116.44039212803884,-8.393945095691283],zoom:12.5,pitch:60,bearing:24};
+const defaultView = {zoom:12.5,pitch:60,bearing:24,exaggeration:1};
+const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
-const dateLabel = f => f.properties.date ? f.properties.date : "Date unknown";
+const captureKey = f => [f.properties.capture?.date, f.properties.capture?.time].filter(Boolean).join("T");
+const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ") : "Date unknown"; };
 const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
-function sortedFeatures(){return [...features].sort((a,b)=>(b.properties.date||"").localeCompare(a.properties.date||""));}
-function locate(f=selected){if(!f||!ready)return;map.flyTo({center:f.geometry.coordinates,zoom:Math.max(map.getZoom(),12.5),pitch:is3D?60:0,bearing:is3D?24:0,duration:1000,essential:false});}
+function sortedFeatures(){return [...features].sort((a,b)=>captureKey(b).localeCompare(captureKey(a)));}
+function locate(f=selected){if(!f||!ready)return;const v=memoryView(f);map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,duration:1000,essential:false});}
 function panel(mode){const explore=mode==="explore";$("memory-panel").hidden=!explore;$("chronicle-panel").hidden=explore;$("explore").setAttribute("aria-pressed",String(explore));$("chronicle").setAttribute("aria-pressed",String(!explore));}
 function select(f,fly=false){
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
@@ -62,8 +64,8 @@ async function initMap(collection){
     style.sources.elevation=dem;style.sources.shade={...dem};
     const ix=style.layers.findIndex(l=>l.type==="symbol");
     style.layers.splice(ix<0?style.layers.length:ix,0,{id:"journey-hillshade",type:"hillshade",source:"shade",paint:{"hillshade-shadow-color":"#324438","hillshade-exaggeration":0.4}});
-    style.terrain=terrain();
-    map=new maplibregl.Map({container:"map",style,...initial,center:selected.geometry.coordinates,maxPitch:75,maxZoom:17,renderWorldCopies:false});
+    $("z").value=memoryView(selected).exaggeration;$("z-value").textContent=$("z").value+"×";style.terrain=terrain();
+    map=new maplibregl.Map({container:"map",style,zoom:memoryView(selected).zoom,pitch:memoryView(selected).pitch,bearing:memoryView(selected).bearing,center:selected.geometry.coordinates,maxPitch:75,maxZoom:17,renderWorldCopies:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
     let sourceError=false;
     map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
@@ -81,9 +83,9 @@ async function initMap(collection){
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
-    $("mode").onclick=()=>{is3D=!is3D;$("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);map.easeTo({pitch:is3D?60:0,bearing:is3D?24:0});};
+    $("mode").onclick=()=>{is3D=!is3D;$("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);map.easeTo({pitch:is3D?memoryView(selected).pitch:0,bearing:is3D?memoryView(selected).bearing:0});};
     $("z").oninput=()=>{$("z-value").textContent=Number($("z").value)+"×";if(is3D)map.setTerrain(terrain());};
-    $("reset").onclick=()=>map.easeTo({...initial,pitch:is3D?60:0,bearing:is3D?24:0});
+    $("reset").onclick=()=>{$("z").value=memoryView(selected).exaggeration;$("z-value").textContent=$("z").value+"×";if(is3D)map.setTerrain(terrain());locate();};
   }catch(error){status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);}
 }
 $("explore").addEventListener("click",()=>panel("explore"));
@@ -92,4 +94,4 @@ $("locate").addEventListener("click",()=>locate());
 $("photo-open").addEventListener("click",()=>{if(!selected)return;$("full-photo").src=selected.properties.photo;$("full-photo").alt=selected.properties.alt;$("lightbox-caption").textContent=selected.properties.title;$("lightbox").showModal();});
 $("photo-close").addEventListener("click",()=>$("lightbox").close());
 $("share").addEventListener("click",async()=>{if(!selected)return;try{await navigator.clipboard.writeText(location.href);toast("Memory link copied");}catch{window.prompt("Copy this memory link",location.href);}});
-(async()=>{try{const r=await fetch("./data/memories.geojson");if(!r.ok)throw Error("Memories unavailable");const collection=await r.json();features=collection.features;if(!features.length)throw Error("No memories");renderChronicle();const id=new URLSearchParams(location.search).get("memory");select(features.find(f=>f.properties.id===id)||features[0]);await initMap(collection);}catch(e){$("title").textContent="No memory available";status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);}})();
+(async()=>{try{const collection=await MemoryStore.load();features=collection.features;if(!features.length)throw Error("No memories");renderChronicle();const id=new URLSearchParams(location.search).get("memory");select(features.find(f=>f.properties.id===id)||features[0]);await initMap(collection);}catch(e){$("title").textContent="No memory available";status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);}})();
