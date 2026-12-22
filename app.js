@@ -5,6 +5,8 @@ const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
+let footprintData=null,footprintVisible=false,footprintPending=false;
+const FOOTPRINT_SOURCE="sumatra-footprint",FOOTPRINT_LAYER="sumatra-footprint-fill";
 let orbitToken=0,orbitListener=null,rotating=false;
 let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
 
@@ -39,12 +41,66 @@ function fitAll(duration=700){
   if(!ready||!features.length||currentView!=="explore")return;
   overview=true;
   stopOrbit(true);
-  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");history.replaceState(null,"",url);
+  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.delete("footprint");url.searchParams.set("view","map");history.replaceState(null,"",url);
   const bounds=catalogBounds(features);
   map.stop();
   // A north-up overview keeps the whole bounding box in frame. Terrain remains enabled.
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
   map.fitBounds(bounds,{padding:overviewPadding(),maxZoom:12.5,bearing:0,pitch:0,duration});
+}
+function footprintBounds(data){
+  // Reuse the same WGS84 50 km extent calculation on the coverage vertices.
+  const vertices=data.features.flatMap(f=>f.geometry.coordinates[0].map(coordinates=>({geometry:{coordinates}})));
+  return catalogBounds(vertices);
+}
+function fitFootprint(){
+  if(!ready||!footprintVisible||!footprintData||currentView!=="explore")return;
+  overview=true;stopOrbit(true);
+  const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");url.searchParams.set("footprint","sumatra");history.replaceState(null,"",url);
+  map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
+  map.fitBounds(footprintBounds(footprintData),{padding:overviewPadding(),maxZoom:10,pitch:0,bearing:0,duration:700});
+}
+function footprintUI(){
+  $("sumatra-footprint").setAttribute("aria-pressed",String(footprintVisible));
+  $("sumatra-footprint").textContent=footprintPending?"Loading footprint…":footprintVisible?"Hide footprint":"Sumatra footprint";
+  $("sumatra-footprint").disabled=!ready||footprintPending;
+  $("footprint-legend").hidden=!footprintVisible;
+}
+async function showFootprint(focus=true){
+  if(!ready||footprintPending)return;
+  if(footprintVisible){if(focus)fitFootprint();return;}
+  footprintPending=true;footprintUI();
+  const initialUrl=location.href;
+  try{
+    if(!footprintData){
+      const response=await fetch("./data/footprints/sumatra-2020-2023.geojson");
+      if(!response.ok)throw Error("Footprint unavailable");
+      const data=await response.json();
+      if(data.type!=="FeatureCollection"||!data.features.length||!data.features.every(f=>f.geometry.type==="Polygon"))throw Error("Invalid footprint data");
+      footprintData=data;
+    }
+    if(!map.getSource(FOOTPRINT_SOURCE)){
+      map.addSource(FOOTPRINT_SOURCE,{type:"geojson",data:footprintData});
+      // Place the overlay under basemap labels. Photo DOM markers remain on top.
+      const symbol=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
+      map.addLayer({id:FOOTPRINT_LAYER,type:"fill",source:FOOTPRINT_SOURCE,paint:{
+        "fill-color":"#c5a34f","fill-opacity":["interpolate",["linear"],["zoom"],3,0.72,8,0.43,13,0.19],
+        "fill-outline-color":"#a18038","fill-antialias":true
+      }},symbol);
+    }
+    map.setLayoutProperty(FOOTPRINT_LAYER,"visibility","visible");
+    footprintVisible=true;
+    if(currentView==="explore"&&initialUrl===location.href){
+      const url=new URL(location.href);url.searchParams.set("footprint","sumatra");history.replaceState(null,"",url);
+      if(focus)fitFootprint();
+    }
+  }catch(error){toast("Could not load the Sumatra footprint. Tap to retry.");console.warn(error);}
+  finally{footprintPending=false;footprintUI();}
+}
+function hideFootprint(){
+  if(map?.getLayer(FOOTPRINT_LAYER))map.setLayoutProperty(FOOTPRINT_LAYER,"visibility","none");
+  footprintVisible=false;footprintUI();
+  const url=new URL(location.href);url.searchParams.delete("footprint");history.replaceState(null,"",url);
 }
 function updateOrbitControl(){
   const button=$("orbit");
@@ -178,6 +234,7 @@ function navigate(mode, f=null, push=true){
   if(!catalog)return;
   const existing=new URL(location.href),url=new URL(existing);
   url.searchParams.delete("memory");url.searchParams.delete("view");
+  if(mode==="chronicle")url.searchParams.delete("footprint");
   if(mode==="explore"){
     if(f)url.searchParams.set("memory",f.properties.id);
     else url.searchParams.set("view","map");
@@ -187,13 +244,17 @@ function navigate(mode, f=null, push=true){
   overview=!f;
   if(f)select(f,false,false);
   panel(mode);
-  if(ready){map.resize();if(f)locate(f);else fitAll();}
+  if(ready){
+    map.resize();
+    if(f)locate(f);else fitAll();
+    if(url.searchParams.get("footprint")==="sumatra")showFootprint(!f);
+  }
   else if(!mapLoading&&!map){mapLoading=true;initMap(catalog).finally(()=>{mapLoading=false;});}
 }
 function routeFromUrl(push=false){
   const params=new URLSearchParams(location.search);
   const linked=features.find(f=>f.properties.id===params.get("memory"));
-  navigate(linked||params.get("view")==="map"?"explore":"chronicle",linked||null,push);
+  navigate(linked||params.get("view")==="map"||params.get("footprint")==="sumatra"?"explore":"chronicle",linked||null,push);
 }
 function select(f,fly=false,writeLink=true){
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
@@ -303,7 +364,12 @@ async function initMap(collection){
       // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
       map.addSource("memories",{type:"geojson",data:collection,cluster:false});
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
-      if(currentView==="explore"){map.resize();if(overview)fitAll(0);else locate(selected);}else updateOrbitControl();
+      footprintUI();
+      if(currentView==="explore"){
+        const wantsFootprint=new URLSearchParams(location.search).get("footprint")==="sumatra";
+        map.resize();if(overview)fitAll(0);else locate(selected);
+        if(wantsFootprint)showFootprint(overview);
+      }else updateOrbitControl();
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
@@ -323,6 +389,8 @@ async function initMap(collection){
 }
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
 $("view-map").addEventListener("click",()=>navigate("explore"));
+$("sumatra-footprint").addEventListener("click",()=>footprintVisible?hideFootprint():showFootprint());
+$("fit-footprint").addEventListener("click",fitFootprint);
 $("chronicle").addEventListener("click",()=>navigate("chronicle"));
 $("back-chronicle").addEventListener("click",()=>navigate("chronicle"));
 globalThis.window?.addEventListener?.("popstate",()=>{if(catalog)routeFromUrl();});
@@ -362,3 +430,4 @@ $("share").addEventListener("click",async()=>{
   $("title").textContent="No memory available";
   status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);
 }})();
+

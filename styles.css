@@ -158,3 +158,15 @@ body[data-view=explore] #chronicle-panel{display:none}
 }
 @media(max-width:520px){#entries{grid-template-columns:1fr}.chronicle-card .memory-thumb{aspect-ratio:4/3}}
 @media(max-width:340px){header{padding-inline:10px}.header-actions{gap:3px}header .brand{font-size:17px}.chronicle-intro{align-items:flex-start;flex-direction:column}.map-link{min-height:34px}}
+
+
+/* Independent regional coverage overlay, not individual photos or routes. */
+#sumatra-footprint{color:#f0deb0}
+#sumatra-footprint[aria-pressed=true]{background:#5a4e32;border-color:#c5a34f}
+#footprint-legend{position:absolute;z-index:2;left:12px;bottom:38px;max-width:calc(100% - 24px);background:#17231feb;border:1px solid #667763;border-radius:9px;padding:9px 12px;color:#f5f2e6;font-size:11px;box-shadow:0 3px 12px #0002}
+#footprint-legend>div{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+#footprint-legend strong{font-size:12px}
+.footprint-swatch{width:13px;height:12px;background:#c5a34f;border:1px solid #a18038;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+#fit-footprint{margin-left:auto;font-size:11px;padding:4px 9px}
+#footprint-legend>span{color:#dbd9ca}
+@media(max-width:740px){#footprint-legend{bottom:34px;left:9px;padding:7px 9px}#map-status{top:115px}}
