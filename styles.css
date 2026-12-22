@@ -170,3 +170,8 @@ body[data-view=explore] #chronicle-panel{display:none}
 #fit-footprint{margin-left:auto;font-size:11px;padding:4px 9px}
 #footprint-legend>span{color:#dbd9ca}
 @media(max-width:740px){#footprint-legend{bottom:34px;left:9px;padding:7px 9px}#map-status{top:115px}}
+
+/* The footprint action stays available while the map initializes. */
+#sumatra-footprint{opacity:1;background:#263b2f;border-color:#aa9462;font-weight:600}
+#sumatra-footprint[aria-busy=true]{color:#f0deb0;background:#4d4731;border-color:#c5a34f}
+#sumatra-footprint[aria-pressed=true]{background:#5a4e32;border-color:#c5a34f}

@@ -5,7 +5,7 @@ const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
-let footprintData=null,footprintVisible=false,footprintPending=false;
+let footprintData=null,footprintVisible=false,footprintPending=false,footprintRequested=false;
 const FOOTPRINT_SOURCE="sumatra-footprint",FOOTPRINT_LAYER="sumatra-footprint-fill";
 let orbitToken=0,orbitListener=null,rotating=false;
 let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
@@ -62,18 +62,25 @@ function fitFootprint(){
 }
 function footprintUI(){
   $("sumatra-footprint").setAttribute("aria-pressed",String(footprintVisible));
-  $("sumatra-footprint").textContent=footprintPending?"Loading footprint…":footprintVisible?"Hide footprint":"Sumatra footprint";
-  $("sumatra-footprint").disabled=!ready||footprintPending;
+  $("sumatra-footprint").textContent=footprintPending?"Loading footprint…":footprintRequested?"Waiting for map…":footprintVisible?"Hide footprint":"Sumatra footprint";
+  $("sumatra-footprint").disabled=false;
+  $("sumatra-footprint").setAttribute("aria-busy",String(footprintPending||footprintRequested));
   $("footprint-legend").hidden=!footprintVisible;
 }
 async function showFootprint(focus=true){
-  if(!ready||footprintPending)return;
+  if(footprintPending)return;
+  if(!ready){
+    footprintRequested=true;footprintUI();
+    if(catalog&&!mapLoading&&!map)navigate("explore");
+    return;
+  }
+  footprintRequested=false;
   if(footprintVisible){if(focus)fitFootprint();return;}
   footprintPending=true;footprintUI();
   const initialUrl=location.href;
   try{
     if(!footprintData){
-      const response=await fetch("./data/footprints/sumatra-2020-2023.geojson");
+      const response=await fetch("./data/footprints/sumatra-2020-2023.geojson",{signal:globalThis.AbortSignal?.timeout?.(15000)});
       if(!response.ok)throw Error("Footprint unavailable");
       const data=await response.json();
       if(data.type!=="FeatureCollection"||!data.features.length||!data.features.every(f=>f.geometry.type==="Polygon"))throw Error("Invalid footprint data");
@@ -81,6 +88,9 @@ async function showFootprint(focus=true){
     }
     if(!map.getSource(FOOTPRINT_SOURCE)){
       map.addSource(FOOTPRINT_SOURCE,{type:"geojson",data:footprintData});
+    }
+    // A failed layer addition may leave the source behind; retry the layer independently.
+    if(!map.getLayer(FOOTPRINT_LAYER)){
       // Place the overlay under basemap labels. Photo DOM markers remain on top.
       const symbol=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
       map.addLayer({id:FOOTPRINT_LAYER,type:"fill",source:FOOTPRINT_SOURCE,paint:{
@@ -223,6 +233,7 @@ function panel(mode){
   $("explore").setAttribute("aria-pressed",String(explore));
   $("chronicle").setAttribute("aria-pressed",String(!explore));
   if(!explore){
+    footprintRequested=false;footprintUI();
     stopOrbit(true);
     if(changed)requestAnimationFrame(()=>{if(currentView==="chronicle")window.scrollTo(0,galleryScroll);});
   }else if(changed){
@@ -368,7 +379,7 @@ async function initMap(collection){
       if(currentView==="explore"){
         const wantsFootprint=new URLSearchParams(location.search).get("footprint")==="sumatra";
         map.resize();if(overview)fitAll(0);else locate(selected);
-        if(wantsFootprint)showFootprint(overview);
+        if(footprintRequested||wantsFootprint)showFootprint(footprintRequested||overview);
       }else updateOrbitControl();
       $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
     });
@@ -384,6 +395,7 @@ async function initMap(collection){
     $("reset").onclick=()=>{$("z").value=defaultView.exaggeration;$("z-value").textContent=$("z").value+"×";if(is3D)map.setTerrain(terrain());fitAll();};
   }catch(error){
     if(map&&!ready){map.remove();map=undefined;markers=[];}
+    footprintRequested=false;footprintUI();
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
@@ -430,4 +442,5 @@ $("share").addEventListener("click",async()=>{
   $("title").textContent="No memory available";
   status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);
 }})();
+
 

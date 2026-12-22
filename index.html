@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A personal atlas of places, moments and memories.">
   <title>Life Journey — Personal atlas</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261223-footprint2">
   <script src="./memory-store.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=20261223-footprint2" defer></script>
   <script src="./soundtrack.js" defer></script>
 </head>
 <body data-view="chronicle">
@@ -39,7 +39,7 @@
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
         <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
-        <button id="sumatra-footprint" type="button" aria-pressed="false" disabled>Sumatra footprint</button>
+        <button id="sumatra-footprint" type="button" aria-pressed="false" aria-busy="false">Sumatra footprint</button>
         <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
@@ -81,5 +81,6 @@
   <audio id="soundtrack-audio" src="./assets/music/soundtrack-00.mp3" preload="metadata"></audio>
 </body>
 </html>
+
 
 
