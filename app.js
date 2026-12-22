@@ -4,7 +4,7 @@ const defaultView = {zoom:12.5,pitch:60,bearing:24,exaggeration:1};
 const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const captureKey = f => [f.properties.capture?.date, f.properties.capture?.time].filter(Boolean).join("T");
-const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ") : "Date unknown"; };
+const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ")+(c.source==="filename"?" (filename-derived)":"") : "Date unknown"; };
 const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
 function sortedFeatures(){return [...features].sort((a,b)=>captureKey(b).localeCompare(captureKey(a)));}
