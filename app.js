@@ -1,0 +1,95 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const initial = {center:[116.44039212803884,-8.393945095691283],zoom:12.5,pitch:60,bearing:24};
+let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
+const dateLabel = f => f.properties.date ? f.properties.date : "Date unknown";
+const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
+function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
+function sortedFeatures(){return [...features].sort((a,b)=>(b.properties.date||"").localeCompare(a.properties.date||""));}
+function locate(f=selected){if(!f||!ready)return;map.flyTo({center:f.geometry.coordinates,zoom:Math.max(map.getZoom(),12.5),pitch:is3D?60:0,bearing:is3D?24:0,duration:1000,essential:false});}
+function panel(mode){const explore=mode==="explore";$("memory-panel").hidden=!explore;$("chronicle-panel").hidden=explore;$("explore").setAttribute("aria-pressed",String(explore));$("chronicle").setAttribute("aria-pressed",String(!explore));}
+function select(f,fly=false){
+  selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
+  $("title").textContent=p.title;$("place").textContent=p.place;
+  $("photo").src=p.photo;$("photo").alt=p.alt;
+  $("date").textContent=dateLabel(f);
+  $("coordinates").textContent=lat.toFixed(6)+", "+lon.toFixed(6);
+  $("note").textContent=p.note||"";$("note").hidden=!p.note;
+  $("accuracy").textContent=p.locationAccuracy+" · "+p.locationSource;
+  $("memory-count").textContent="Memory "+(features.indexOf(f)+1)+" of "+features.length;
+  const url=new URL(location.href);url.searchParams.set("memory",p.id);history.replaceState(null,"",url);
+  panel("explore");
+  document.querySelectorAll("[data-memory]").forEach(el=>{const active=el.dataset.memory===p.id;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
+  if(fly)locate(f);
+}
+function renderChronicle(){
+  $("entries").replaceChildren();$("timeline-items").replaceChildren();
+  for(const f of sortedFeatures()){
+    const p=f.properties;
+    for(const [parent,detail] of [[$("entries"),true],[$("timeline-items"),false]]){
+      const btn=document.createElement("button");btn.dataset.memory=p.id;btn.setAttribute("aria-pressed","false");
+      const img=document.createElement("img");img.src=p.photo;img.alt="";
+      const label=document.createElement("span");label.textContent=detail?p.title:dateLabel(f)+" · "+p.title;
+      if(detail){const sub=document.createElement("small");sub.textContent=dateLabel(f)+" · "+p.place;label.append(sub);}
+      btn.append(img,label);btn.addEventListener("click",()=>select(f,true));
+      if(detail){const li=document.createElement("li");li.append(btn);parent.append(li);}else parent.append(btn);
+    }
+  }
+  $("timeline-summary").textContent=features.length===1?"1 memory":features.length+" memories";
+}
+function terrain(){return {source:"elevation",exaggeration:Number($("z").value)};}
+function refreshMarkers(){
+  if(!ready)return;
+  const close=map.getZoom()>=11;
+  if(!close){for(const m of markers)m.remove();markers=[];return;}
+  if(markers.length)return;
+  for(const f of features){
+    const btn=document.createElement("button");btn.className="photo-marker";btn.dataset.memory=f.properties.id;
+    btn.setAttribute("aria-label","Open "+f.properties.title);
+    const active=f===selected;btn.setAttribute("aria-pressed",String(active));btn.classList.toggle("selected",active);
+    const img=document.createElement("img");img.src=f.properties.photo;img.alt="";btn.append(img);
+    btn.addEventListener("click",event=>{event.stopPropagation();select(f);});
+    markers.push(new maplibregl.Marker({element:btn,anchor:"bottom",offset:[0,-8]}).setLngLat(f.geometry.coordinates).addTo(map));
+  }
+}
+async function initMap(collection){
+  if(!window.maplibregl){status("3D map library unavailable. Your memory is still accessible.");return;}
+  try{
+    const response=await fetch("https://tiles.openfreemap.org/styles/liberty",{signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error("Basemap unavailable");
+    const style=await response.json();
+    const dem={type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],tileSize:256,maxzoom:15,encoding:"terrarium",attribution:'<a href="https://www.mapzen.com/blog/terrain-tile-service/">Mapzen Terrain Tiles</a>'};
+    style.sources.elevation=dem;style.sources.shade={...dem};
+    const ix=style.layers.findIndex(l=>l.type==="symbol");
+    style.layers.splice(ix<0?style.layers.length:ix,0,{id:"journey-hillshade",type:"hillshade",source:"shade",paint:{"hillshade-shadow-color":"#324438","hillshade-exaggeration":0.4}});
+    style.terrain=terrain();
+    map=new maplibregl.Map({container:"map",style,...initial,center:selected.geometry.coordinates,maxPitch:75,maxZoom:17,renderWorldCopies:false});
+    map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+    let sourceError=false;
+    map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
+    map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
+    map.on("zoomend",refreshMarkers);
+    map.once("load",()=>{
+      map.addSource("memories",{type:"geojson",data:collection,cluster:true,clusterMaxZoom:10,clusterRadius:55});
+      map.addLayer({id:"clusters",type:"circle",source:"memories",filter:["has","point_count"],paint:{"circle-color":"#365443","circle-radius":20,"circle-stroke-width":2,"circle-stroke-color":"#e4d6aa"}});
+      map.addLayer({id:"cluster-count",type:"symbol",source:"memories",filter:["has","point_count"],layout:{"text-field":["get","point_count_abbreviated"],"text-size":13},paint:{"text-color":"#ffffff"}});
+      map.addLayer({id:"memory-points",type:"circle",source:"memories",maxzoom:11,filter:["!",["has","point_count"]],paint:{"circle-color":"#e4d6aa","circle-radius":8,"circle-stroke-width":2,"circle-stroke-color":"#365443"}});
+      map.on("click","clusters",async e=>{const feature=e.features[0];const zoom=await map.getSource("memories").getClusterExpansionZoom(feature.properties.cluster_id);map.easeTo({center:feature.geometry.coordinates,zoom});});
+      map.on("click","memory-points",e=>{const f=features.find(x=>x.properties.id===e.features[0].properties.id);if(f)select(f,true);});
+      for(const name of ["clusters","memory-points"]){map.on("mouseenter",name,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",name,()=>map.getCanvas().style.cursor="");}
+      ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
+      $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
+    });
+    map.on("idle",()=>{if(!sourceError&&ready)status("");});
+    $("mode").onclick=()=>{is3D=!is3D;$("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);map.easeTo({pitch:is3D?60:0,bearing:is3D?24:0});};
+    $("z").oninput=()=>{$("z-value").textContent=Number($("z").value)+"×";if(is3D)map.setTerrain(terrain());};
+    $("reset").onclick=()=>map.easeTo({...initial,pitch:is3D?60:0,bearing:is3D?24:0});
+  }catch(error){status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);}
+}
+$("explore").addEventListener("click",()=>panel("explore"));
+$("chronicle").addEventListener("click",()=>panel("chronicle"));
+$("locate").addEventListener("click",()=>locate());
+$("photo-open").addEventListener("click",()=>{if(!selected)return;$("full-photo").src=selected.properties.photo;$("full-photo").alt=selected.properties.alt;$("lightbox-caption").textContent=selected.properties.title;$("lightbox").showModal();});
+$("photo-close").addEventListener("click",()=>$("lightbox").close());
+$("share").addEventListener("click",async()=>{if(!selected)return;try{await navigator.clipboard.writeText(location.href);toast("Memory link copied");}catch{window.prompt("Copy this memory link",location.href);}});
+(async()=>{try{const r=await fetch("./data/memories.geojson");if(!r.ok)throw Error("Memories unavailable");const collection=await r.json();features=collection.features;if(!features.length)throw Error("No memories");renderChronicle();const id=new URLSearchParams(location.search).get("memory");select(features.find(f=>f.properties.id===id)||features[0]);await initMap(collection);}catch(e){$("title").textContent="No memory available";status("Could not load memory data. Open via GitHub Pages or a local HTTP preview.");console.warn(e);}})();
