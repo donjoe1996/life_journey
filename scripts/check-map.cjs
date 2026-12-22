@@ -10,5 +10,7 @@ b=B([F(101.9951306,.8414556),F(115.5032,-8.3414),F(116.44039212803884,-8.3939450
 assert.ok(b[0][0]<101.9951306-deg&&b[1][0]>116.44039212803884+deg);assert.ok(b[0][1]<-8.393945095691283&&b[1][1]>.8414556);
 b=B([F(179.9,0)]);assert.equal(b[0][0],-180);assert.equal(b[1][0],180);
 assert.match(app,/cluster:false/);assert.doesNotMatch(app,/clusterMaxZoom|id:"clusters"|id:"cluster-count"/);
-assert.doesNotMatch(app.match(/map.addLayer\(\{id:"memory-points"[^\n]+/)[0],/maxzoom|minzoom/);
+assert.doesNotMatch(app,/map.addLayer\(\{id:"memory-points"/);
+assert.match(app,/anchor:"center",offset:\[0,0\]/);
+assert.match(app,/marker\.getElement\(\)\.classList\.toggle\("show-card",close\)/);
 console.log("Buffered extent (empty, single, multiple, dateline) and persistent points passed.");
