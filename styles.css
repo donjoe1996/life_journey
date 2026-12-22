@@ -178,7 +178,7 @@ body[data-view=explore] #chronicle-panel{display:none}
 
 /* Multiple regional overlays, with an independent visibility and fit action. */
 #footprints-toggle{color:#f0deb0;background:#263b2f;border-color:#aa9462;font-weight:600}
-#footprints-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:5;width:min(310px,calc(100vw - 24px));display:grid;padding:7px;background:#1b2b23f7;border:1px solid #778c74;border-radius:10px;box-shadow:0 6px 20px #0005}
+#footprints-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:5;width:min(310px,calc(100vw - 24px));max-height:min(48vh,320px);overflow-y:auto;overscroll-behavior:contain;display:grid;padding:7px;background:#1b2b23f7;border:1px solid #778c74;border-radius:10px;box-shadow:0 6px 20px #0005}
 .footprint-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 4px}
 .footprint-row+.footprint-row{border-top:1px solid #45574b}
 .footprint-row strong,.footprint-row small{display:block}
