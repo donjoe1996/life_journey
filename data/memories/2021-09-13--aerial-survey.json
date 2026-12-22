@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "aerial-survey",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      101.9951306,
+      0.8414556
+    ]
+  },
+  "properties": {
+    "id": "aerial-survey",
+    "title": "Aerial Survey",
+    "place": "Riau, Sumatra, Indonesia",
+    "photo": "assets/photos/2021-09-13--aerial-survey.webp",
+    "alt": "People wearing headsets inside an aircraft, looking out over the landscape; one holds a printed map.",
+    "note": "",
+    "locationSource": "Manually provided by the owner",
+    "locationAccuracy": "Approximate horizontal aircraft/photo location; not GPS-verified",
+    "capture": {
+      "date": "2021-09-13",
+      "time": "10:52:59",
+      "timezone": null,
+      "precision": "time",
+      "source": "filename",
+      "verified": false,
+      "originalFilename": "20210913_105259.webp",
+      "platform": "aircraft",
+      "altitudeMeters": null,
+      "altitudeDatum": null
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
