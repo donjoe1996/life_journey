@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "north-gorontalo-coast",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      122.963038,
+      0.907008
+    ]
+  },
+  "properties": {
+    "id": "north-gorontalo-coast",
+    "title": "North Gorontalo Coast",
+    "place": "Gorontalo Utara, Gorontalo, Indonesia",
+    "photo": "assets/photos/2021-11-30--north-gorontalo-coast.webp",
+    "alt": "A person standing in a cultivated field overlooking coconut palms, green coastal hills and the sea.",
+    "note": "",
+    "locationSource": "Manually provided by the owner",
+    "locationAccuracy": "Owner-provided coordinate; not GPS-verified",
+    "capture": {
+      "date": "2021-11-30",
+      "time": null,
+      "timezone": null,
+      "precision": "date",
+      "source": "filename",
+      "verified": false,
+      "originalFilename": "IMG_20211130_220629_454.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
