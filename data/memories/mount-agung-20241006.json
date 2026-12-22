@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "mount-agung-20241006",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      115.5032,
+      -8.3414
+    ]
+  },
+  "properties": {
+    "id": "mount-agung-20241006",
+    "title": "Mount Agung",
+    "place": "Karangasem, Bali, Indonesia",
+    "photo": "assets/photos/mount-agung-20241006.webp",
+    "alt": "Three hikers in cold-weather clothing on a rocky mountain ridge above surrounding valleys.",
+    "note": "",
+    "locationSource": "Manually provided by the owner",
+    "locationAccuracy": "Approximate photo location; not GPS-verified",
+    "capture": {
+      "date": "2024-10-06",
+      "time": "06:30:49",
+      "timezone": null,
+      "precision": "time",
+      "source": "filename",
+      "verified": false,
+      "originalFilename": "20241006_063049.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
