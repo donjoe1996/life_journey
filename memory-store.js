@@ -6,6 +6,9 @@
     const p=record?.properties,c=record?.geometry?.coordinates;
     if(record?.schemaVersion!==1 || record.type!=="Feature" || record.geometry?.type!=="Point" || !Array.isArray(c) || c.length!==2 || !isFiniteNumber(c[0]) || !isFiniteNumber(c[1]) || Math.abs(c[0])>180 || Math.abs(c[1])>90)throw Error("Invalid memory geometry");
     if(typeof record.id!=="string" || !/^[a-z0-9][a-z0-9-]*$/.test(record.id) || p?.id!==record.id || !p?.title || typeof p.photo!=="string" || !/^assets\/photos\/[a-z0-9-]+\.(webp|jpg|jpeg|png)$/i.test(p.photo) || !p.capture || !p.terrain)throw Error("Invalid memory properties");
+    if(p.media!==undefined){
+      if(p.media?.type!=="video"||typeof p.media.src!=="string"||p.media.src!==expectedPaths(record).video||!isFiniteNumber(p.media.durationSeconds)||p.media.durationSeconds<=0)throw Error("Invalid video media");
+    }
     return record;
   }
   // Date is derived only from the record; unknown dates are not invented.
@@ -20,7 +23,7 @@
   }
   function expectedPaths(record){
     const stem=fileStem(record);
-    return {stem,record:"memories/"+stem+".json",photo:"assets/photos/"+stem+".webp"};
+    return {stem,record:"memories/"+stem+".json",photo:"assets/photos/"+stem+".webp",...(record.properties?.media?.type==="video"?{video:"assets/videos/"+stem+".mp4"}:{})};
   }
   async function readJSON(path){const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("Missing "+path);return r.json();}
   async function loadIndex(){const index=await readJSON("./data/index.json");if(index.schemaVersion!==1||!Array.isArray(index.memories)||new Set(index.memories).size!==index.memories.length||index.memories.some(path=>!/^memories\/[a-z0-9][a-z0-9-]*\.json$/.test(path)))throw Error("Invalid catalog index");return index;}

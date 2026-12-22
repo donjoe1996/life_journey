@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "pantai-pasut",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      115.03678,
+      -8.56331
+    ]
+  },
+  "properties": {
+    "id": "pantai-pasut",
+    "title": "Pantai Pasut",
+    "place": "Kerambitan, Tabanan, Bali, Indonesia",
+    "photo": "assets/photos/2025-08-23--pantai-pasut.webp",
+    "media": {
+      "type": "video",
+      "src": "assets/videos/2025-08-23--pantai-pasut.mp4",
+      "durationSeconds": 19.292
+    },
+    "alt": "Two people standing together on a beach in warm sunset light.",
+    "note": "",
+    "locationSource": "Owner-confirmed beach; 2015 Bali coastal survey landmark coordinate",
+    "locationAccuracy": "Approximate beach location; not GPS-verified",
+    "capture": {
+      "date": "2025-08-23",
+      "time": null,
+      "timezone": null,
+      "precision": "date",
+      "source": "video-file-creation",
+      "verified": false,
+      "originalFilename": "933e1f67b6284408afce65f13691d38a.mov",
+      "fileCreationTimestamp": "2025-08-23T14:00:23Z"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 12.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}

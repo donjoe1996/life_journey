@@ -29,7 +29,7 @@
       <div id="map"></div>
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
-        <button id="reset" disabled>Fit all photos</button>
+        <button id="reset" disabled>Fit all memories</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
       </div>
@@ -41,7 +41,7 @@
         <div class="eyebrow" id="memory-count"></div>
         <h1 id="title">Loading memory…</h1>
         <p id="place" class="place"></p>
-        <button id="photo-open" class="photo-button" aria-label="Open full photo"><img id="photo" alt=""></button>
+        <button id="photo-open" class="photo-button" aria-label="Open full photo"><img id="photo" alt=""><span id="video-badge" class="video-badge" hidden>▶ Play video</span></button>
         <div class="metadata">
           <div><span>Captured</span><strong id="date"></strong></div>
           <div><span>Location</span><strong id="coordinates"></strong></div>
@@ -62,8 +62,9 @@
     </section>
   </main>
   <dialog id="lightbox" aria-label="Full photo">
-    <button id="photo-close" aria-label="Close photo">×</button>
+    <button id="photo-close" aria-label="Close memory">×</button>
     <img id="full-photo" alt="">
+    <video id="full-video" controls playsinline preload="none" hidden></video>
     <p id="lightbox-caption"></p>
   </dialog>
   <div id="toast" role="status" hidden></div>
