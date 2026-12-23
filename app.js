@@ -6,6 +6,7 @@ let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
 const footprints={
+  malang:{title:"Malang",date:"Dec 2017 – Mar 2026",file:"malang-2017-2026.geojson",buffer:5},
   sumatra:{title:"Sumatra",date:"Dec 2020 – Apr 2023",file:"sumatra-2020-2023.geojson",buffer:50},
   bangka:{title:"Bangka",date:"12–17 Dec 2022",file:"bangka-2022.geojson",buffer:12},
   belitung:{title:"Belitung",date:"18–21 Dec 2022",file:"belitung-2022.geojson",buffer:12},
