@@ -20,7 +20,7 @@ let orbitToken=0,orbitListener=null,rotating=false;
 let orbitZoomTarget=null,orbitHeld=false,pinchActive=false,orbitResumeTimer;
 
 const captureKey = f => [f.properties.capture?.date, f.properties.capture?.time].filter(Boolean).join("T");
-const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ")+(c.source==="filename"?" (filename-derived)":c.source==="video-file-creation"?" (file date; unverified)":"") : "Date unknown"; };
+const dateLabel = f => { const c=f.properties.capture; if(c?.precision==="year"&&c.date)return c.date+" (year only)"; return c?.date ? [c.date,c.time,c.timezone].filter(Boolean).join(" ")+(c.source==="filename"?" (filename-derived)":c.source==="video-file-creation"?" (file date; unverified)":"") : "Date unknown"; };
 const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
 function sortedFeatures(){return [...features].sort((a,b)=>captureKey(b).localeCompare(captureKey(a)));}
@@ -31,6 +31,7 @@ let journey=null,journeyFrame=null,journeyMarker=null;
 function journeyStops(items=features){
   return items.filter(f=>{
     const d=f.properties.capture?.date;
+    if(typeof d==="string"&&/^\d{4}$/.test(d)&&d!=="0000"&&f.properties.capture.precision==="year")return true;
     return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+"T00:00:00Z"))&&new Date(d+"T00:00:00Z").toISOString().slice(0,10)===d;
   }).sort((a,b)=>captureKey(a).localeCompare(captureKey(b))||a.properties.id.localeCompare(b.properties.id));
 }
@@ -468,6 +469,7 @@ function select(f,fly=false,writeLink=true){
 function compactDate(f){
   const date=f.properties.capture?.date;
   if(!date)return "Undated";
+  if(/^\d{4}$/.test(date))return date;
   const parsed=new Date(date+"T00:00:00Z");
   return Number.isFinite(parsed.getTime())?new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).format(parsed):date;
 }
