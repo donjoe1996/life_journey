@@ -35,6 +35,16 @@ nodes["menu-toggle"].events.click();nodes["menu-toggle"].events.click();assert.e
 const css=read("styles.css"),html=read("index.html");
 const menu=html.match(/<div id="atlas-menu"[^>]*>([\s\S]*?)<\/header>/)[1];
 for(const id of ["chronicle","explore","share","soundtrack-toggle","reset","journey-toggle","footprints-toggle","map-settings-toggle","mode","orbit","z","soundtrack-volume"])assert.match(menu,new RegExp('id="'+id+'"'));
+const grid=menu.match(/<div class="menu-icon-grid"[^>]*>([\s\S]*?)<\/div>/)[1];
+const commands=[...grid.matchAll(/<(?:button|a)\b[^>]*>/g)].map(m=>m[0]);
+assert.equal(commands.length,9);
+for(const command of commands){
+  assert.match(command,/class="[^"]*icon-action/);assert.match(command,/aria-label="[^"]+"/);assert.match(command,/title="[^"]+"/);
+  const name=command.match(/data-icon="([^"]+)"/)[1];assert.ok(css.includes('[data-icon="'+name+'"]'));
+}
+assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(css,/font-size:0!important/);
+assert.doesNotMatch(grid,/class="(?:header-actions|view-nav|menu-map-actions)"/);
 assert.doesNotMatch(html,/<div class="atlas-toolbar">/);
 assert.match(html,/id="menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="atlas-menu"/);
 assert.match(html,/id="atlas-menu" hidden/);

@@ -9,8 +9,8 @@ const flush=()=>new Promise(setImmediate);
 (async()=>{
  vm.runInNewContext(script,{document:{getElementById:id=>nodes[id]},setTimeout:()=>0,clearTimeout:()=>{}});
  await flush();assert.equal(audio.src,"./assets/music/soundtrack-00.mp3");assert.equal(toggle.title,"Play soundtrack");
- toggle.listeners.click();await flush();assert.equal(audio.paused,false);
- toggle.listeners.click();assert.equal(audio.paused,true);
+ toggle.listeners.click();await flush();assert.equal(audio.paused,false);assert.equal(toggle.attrs["data-icon"],"music-on");
+ toggle.listeners.click();assert.equal(audio.paused,true);assert.equal(toggle.attrs["data-icon"],"music");
  audio.listeners.error();assert.match(toggle.title,/retry/);
  toggle.listeners.click();await flush();assert.equal(audio.paused,false);assert.equal(audio.loads,2);
  for(let i=1;i<=9;i++){audio.listeners.ended();await flush();assert.equal(audio.src,"./assets/music/soundtrack-"+String(i%9).padStart(2,"0")+".mp3");assert.equal(audio.paused,false);}

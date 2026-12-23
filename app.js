@@ -82,6 +82,9 @@ function updateJourneyControl(){
   const btn=$("journey-toggle");
   btn.disabled=!ready||journeyStops().length<2;
   btn.textContent=journey?.running?"❚❚ Pause":journey?.finished?"↻ Replay":journey?"▶ Resume":"▶ Journey";
+  const action=journey?.running?"Pause journey":journey?.finished?"Replay journey":journey?"Resume journey":"Play journey";
+  btn.setAttribute("data-icon",journey?.running?"pause":journey?.finished?"replay":"play");
+  btn.setAttribute("aria-label",action);btn.title=action;
   btn.setAttribute("aria-pressed",String(!!journey?.running));
   $("journey-close").hidden=!journey;
   $("journey-panel").hidden=!journey;
@@ -237,11 +240,18 @@ function footprintUI(){
   const visible=footprintIds.filter(id=>footprintStates[id].visible);
   if(!visible.includes(focusedFootprint))focusedFootprint=visible.at(-1)||null;
   $("footprints-toggle").textContent="Footprints"+(visible.length?" ("+visible.length+")":"")+" ▾";
+  const layersLabel="Footprints"+(visible.length?" ("+visible.length+" active)":"");
+  $("footprints-toggle").setAttribute("aria-label",layersLabel);$("footprints-toggle").title=layersLabel;
+  $("footprints-toggle").setAttribute("data-count",visible.length?String(visible.length):"");
   for(const id of footprintIds){
     const state=footprintStates[id],btn=$("toggle-"+id);
     btn.setAttribute("aria-pressed",String(state.visible));
     btn.setAttribute("aria-busy",String(state.pending||state.requested));
     btn.textContent=state.pending?"Loading…":state.requested?"Waiting…":state.visible?"Hide":"Show";
+    const label=(state.pending?"Loading":state.requested?"Waiting":state.visible?"Hide":"Show")+" "+footprints[id].title+" footprint";
+    btn.setAttribute("data-icon",state.pending||state.requested?"clock":state.visible?"eye-off":"eye");
+    btn.setAttribute("aria-label",label);btn.title=label;
+    const fit=$("fit-"+id);fit.setAttribute("aria-label","Fit "+footprints[id].title+" footprint");fit.title="Fit "+footprints[id].title+" footprint";
     btn.disabled=false;
     $("fit-"+id).disabled=!state.visible||!ready;
   }
@@ -301,6 +311,7 @@ function updateOrbitControl(){
   button.hidden=!ready||overview||!is3D;
   $("rotation-row").hidden=button.hidden;
   button.textContent=rotating?"Pause rotation":"Rotate";
+  button.setAttribute("data-icon",rotating?"pause":"rotate");button.setAttribute("aria-label",rotating?"Pause rotation":"Rotate map");button.title=rotating?"Pause rotation":"Rotate map";
   button.setAttribute("aria-pressed",String(rotating));
 }
 function clearOrbitStep(){
@@ -582,7 +593,7 @@ async function initMap(collection){
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
     $("mode").onclick=()=>{
       stopJourney();stopOrbit(true);is3D=!is3D;
-      $("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;
+      $("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("data-icon",is3D?"mountain":"map");$("mode").setAttribute("aria-label",is3D?"3D terrain — switch to 2D map":"2D map — switch to 3D terrain");$("mode").title=$("mode").textContent;$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;
       map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);
       if(overview){fitAll(0);}else if(is3D){locate(selected);}else{map.easeTo({pitch:0,bearing:0});updateOrbitControl();}
     };

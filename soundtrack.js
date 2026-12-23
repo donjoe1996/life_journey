@@ -11,6 +11,7 @@
    const playing=!audio.paused&&!failed;
    toggle.setAttribute("aria-pressed",String(playing));
    toggle.textContent=playing?"Pause music":failed?"Retry music":"Play music";
+   toggle.setAttribute("data-icon",playing?"music-on":failed?"replay":"music");
    toggle.title=failed?"Soundtrack failed — click to retry":playing?"Pause soundtrack":pending?"Loading soundtrack":"Play soundtrack";
    toggle.setAttribute("aria-label",toggle.title);
  }
