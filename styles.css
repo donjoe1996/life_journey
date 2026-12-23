@@ -271,3 +271,13 @@ body[data-view=explore] .drawer{position:absolute;z-index:4;right:var(--atlas-ri
 /* Floating menus must be usable even when they overlap the preview edge. */
 body[data-view=explore] .map-tools{z-index:6}
 body[data-view=explore] #map-info{bottom:calc(env(safe-area-inset-bottom) + 8px);right:calc(var(--atlas-right) + 34px)}
+
+/* Mobile: tuck the memory card into the corner without covering the attribution toggle. */
+@media(max-width:759px) and (orientation:portrait){
+  body[data-view=explore]{--atlas-bottom:max(8px,calc(env(safe-area-inset-bottom) + 8px))}
+  body[data-view=explore] .drawer{width:min(308px,calc(100% - var(--atlas-left) - var(--atlas-right) - 42px))}
+  body[data-view=explore] .maplibregl-ctrl-bottom-right{z-index:5}
+  body[data-view=explore] .maplibregl-ctrl-bottom-left{bottom:auto;left:auto;right:env(safe-area-inset-right);top:calc(var(--atlas-top) + 165px)}
+  body[data-view=explore] .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale{margin:0 10px 0 0}
+  body[data-view=explore] #map-info{bottom:auto;top:calc(var(--atlas-top) + 195px);right:var(--atlas-right)}
+}
