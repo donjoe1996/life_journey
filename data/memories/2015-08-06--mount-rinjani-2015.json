@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "mount-rinjani-2015",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      116.47,
+      -8.42
+    ]
+  },
+  "properties": {
+    "id": "mount-rinjani-2015",
+    "title": "Mount Rinjani — Summit Hike",
+    "place": "Mount Rinjani, Lombok, West Nusa Tenggara, Indonesia",
+    "photo": "assets/photos/2015-08-06--mount-rinjani-2015.webp",
+    "alt": "Hikers sitting and standing on a steep rocky volcanic slope.",
+    "note": "Still image from a 33-second hiking video; original video not available for download.",
+    "locationSource": "Owner-provided Google Photos map screenshot; approximate Rinjani volcano coordinate from Smithsonian Global Volcanism Program (https://volcano.si.edu/volcano.cfm?vn=264030).",
+    "locationAccuracy": "Approximate summit area, not the exact camera GPS coordinate",
+    "capture": {
+      "date": "2015-08-06",
+      "time": "08:42:21",
+      "timezone": "+08:00",
+      "precision": "time",
+      "source": "google-photos-metadata; date corroborated by owner screenshot; time not EXIF-verified",
+      "verified": false,
+      "originalFilename": null
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 14,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
