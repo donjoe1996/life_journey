@@ -200,3 +200,74 @@ body[data-view=explore] #chronicle-panel{display:none}
 #journey-progress{display:block;width:100%;height:5px;margin:9px 0;accent-color:#52d9d8}
 #journey-panel p{font-size:11px;color:#b4d2cb;line-height:1.4;margin:5px 0 0}
 #journey-map-caption{flex:0 0 100%;width:100%;min-width:0;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#17332fee;color:#d3f7f1;border:1px solid #6fa6a2;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:600}
+
+/* Full-viewport atlas: the map is the canvas, not one panel in a scrolling page. */
+body[data-view=explore]{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;overflow:hidden;--atlas-top:max(8px,env(safe-area-inset-top));--atlas-left:max(8px,env(safe-area-inset-left));--atlas-right:max(8px,env(safe-area-inset-right));--atlas-bottom:max(40px,calc(env(safe-area-inset-bottom) + 36px))}
+body[data-view=explore] main{position:relative;display:block;flex:1;min-height:0;width:100%;height:100%}
+body[data-view=explore] .map-wrap{position:absolute;inset:0;height:100%;min-height:0;width:100%}
+body[data-view=explore] header{position:absolute;top:var(--atlas-top);left:var(--atlas-left);right:var(--atlas-right);height:54px;display:flex;gap:8px;padding:5px 10px;border:1px solid #678273;border-radius:14px;background:#17251feF;box-shadow:0 4px 18px #0004}
+body[data-view=explore] .view-nav{display:flex;padding:0;border:0;background:none}
+body[data-view=explore] #explore{display:none}
+body[data-view=explore] #chronicle{white-space:nowrap;color:var(--text);font-size:13px;min-height:40px;padding:8px 12px;background:#324a3c;border:1px solid #597061}
+body[data-view=explore] #chronicle::before{content:"← ";color:var(--accent)}
+body[data-view=explore] .timeline{display:none}
+body[data-view=explore] .map-tools{top:calc(var(--atlas-top) + 63px);left:var(--atlas-left);max-width:calc(100% - 62px - env(safe-area-inset-left) - env(safe-area-inset-right));gap:5px;align-content:start}
+body[data-view=explore] .map-tools>button{min-height:38px;padding:7px 9px;font-size:12px;border-radius:9px;background:#192c24f2;white-space:nowrap}
+body[data-view=explore] .map-tools>button[aria-pressed=true]{background:#345448;border-color:#789d88}
+#map-settings-toggle{font-size:17px!important;line-height:1}
+#map-settings{position:absolute;top:calc(100% + 7px);left:0;z-index:6;display:grid;gap:9px;width:min(240px,calc(100vw - 66px));padding:10px;background:#1b2b23f7;border:1px solid #778c74;border-radius:10px;box-shadow:0 6px 20px #0005}
+#map-settings label{justify-content:space-between;min-height:38px}
+#map-settings input{flex:1;min-width:0}
+body[data-view=explore] #footprint-legend{position:static;flex:0 1 auto;max-width:100%;padding:6px 9px;font-size:10px}
+body[data-view=explore] #footprint-legend>div{margin-bottom:2px}
+body[data-view=explore] #footprint-legend strong{font-size:11px}
+body[data-view=explore] #journey-map-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
+body[data-view=explore] #map-status{top:calc(var(--atlas-top) + 155px);left:var(--atlas-left);right:60px}
+body[data-view=explore] #map-info{bottom:32px;right:var(--atlas-right)}
+body[data-view=explore] .maplibregl-ctrl-top-right{top:calc(var(--atlas-top) + 59px);right:env(safe-area-inset-right)}
+body[data-view=explore] .maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset-bottom);right:env(safe-area-inset-right)}
+body[data-view=explore] .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}
+body[data-view=explore] .drawer{position:absolute;z-index:4;right:var(--atlas-right);bottom:var(--atlas-bottom);width:min(340px,calc(100% - 16px));max-height:calc(100% - 160px);overflow:auto;overscroll-behavior:contain;padding:12px;background:#17271ff5;border:1px solid #688071;border-radius:15px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(14px);scrollbar-width:thin}
+.preview-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.preview-heading .eyebrow{font-size:10px;letter-spacing:.1em}
+#preview-toggle{padding:0;width:36px;height:32px;font-size:21px;line-height:1;border-radius:8px}
+#memory-panel{display:grid;grid-template-columns:112px minmax(0,1fr);gap:9px 12px;align-items:center}
+#photo-open{width:100%;border-radius:9px;aspect-ratio:1;align-self:start}
+#photo-open img{width:100%;height:100%;aspect-ratio:1;object-fit:cover}
+#photo-open .video-badge{font-size:10px;padding:5px 7px;left:5px;bottom:5px}
+.memory-overview{min-width:0}
+#compact-date{font-size:11px;color:var(--accent);font-weight:600;margin:0 0 5px}
+.drawer #title{font-size:19px;line-height:1.15;letter-spacing:-.025em;margin:0 0 5px;overflow-wrap:anywhere}
+.drawer #place{font-size:11px;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.memory-actions{grid-column:1/-1;display:grid;grid-template-columns:40px 40px 1fr 1fr;gap:6px}
+.memory-actions button{min-height:36px;padding:6px;font-size:12px}
+#memory-details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+#memory-details .metadata{margin-top:0;gap:7px}
+#memory-details .note{font-size:12px;margin:8px 0}
+#memory-details .accuracy{font-size:11px;margin:8px 0 0}
+.drawer #journey-panel{padding:7px 9px;margin:0 0 8px;border-radius:8px}
+.drawer #journey-panel p{font-size:10px;margin:3px 0 0}
+.drawer #journey-progress{margin:6px 0}
+.drawer[data-collapsed=true] #memory-panel{display:block}
+.drawer[data-collapsed=true] #photo-open,.drawer[data-collapsed=true] #place,.drawer[data-collapsed=true] .memory-actions,.drawer[data-collapsed=true] #memory-details,.drawer[data-collapsed=true] #journey-panel p{display:none}
+@media(max-width:759px) and (orientation:portrait){
+  body[data-view=explore] header .brand{display:none}
+  body[data-view=explore] header .header-actions{margin-left:auto;gap:5px}
+  body[data-view=explore] .drawer{right:auto;left:var(--atlas-left);width:min(308px,calc(100% - 16px));padding:10px;max-height:min(48dvh,calc(100% - 160px))}
+  #memory-panel{grid-template-columns:91px minmax(0,1fr);gap:8px 10px}
+  .drawer #title{font-size:18px}
+  body[data-view=explore] #map-info{bottom:calc(var(--atlas-bottom) - 7px)}
+}
+@media(max-height:490px) and (orientation:landscape){
+  body[data-view=explore] header .brand{display:none}
+  body[data-view=explore] .drawer{width:min(260px,45vw);max-height:calc(100% - 120px);padding:8px}
+  #memory-panel{grid-template-columns:68px minmax(0,1fr);gap:6px}
+  .drawer #title{font-size:15px}
+  .drawer #place{font-size:10px;-webkit-line-clamp:2}
+  .memory-actions button{min-height:32px}
+  body[data-view=explore] .map-tools{max-width:calc(100% - min(290px,49vw))}
+  body[data-view=explore] #map-info{display:none}
+}
+/* Floating menus must be usable even when they overlap the preview edge. */
+body[data-view=explore] .map-tools{z-index:6}
+body[data-view=explore] #map-info{bottom:calc(env(safe-area-inset-bottom) + 8px);right:calc(var(--atlas-right) + 34px)}

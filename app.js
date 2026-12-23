@@ -135,10 +135,10 @@ function stopJourney(){
 function startJourney(){
   if(!ready||currentView!=="explore")return;
   const stops=journeyStops();if(stops.length<2)return;
-  stopJourney();closeFootprintMenu();footprintIntent++;
+  stopJourney();closeFootprintMenu();closeMapSettings();footprintIntent++;
   const {legs,data}=journeyData(stops);
   const arcPoints=data.features.flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.coordinates).flat()).map(coordinates=>({geometry:{coordinates}}));
-  fitAll(0,[...features,...arcPoints]);
+  fitAll(0,[...features,...arcPoints],true);
   map.addSource(JOURNEY_SOURCE,{type:"geojson",data});
   // Above footprint fills, below labels. The moving DOM marker stays above terrain.
   const before=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
@@ -178,12 +178,18 @@ function catalogBounds(items, bufferKm=OVERVIEW_BUFFER_KM){
   if(west < -180 || east > 180){west=-180;east=180;}
   return [[west,Math.max(-mercatorLimit,Math.min(mercatorLimit,south))],[east,Math.max(-mercatorLimit,Math.min(mercatorLimit,north))]];
 }
-function overviewPadding(){
+// Reserve clear map space for the floating controls and photo preview.
+function overviewPadding(playback=false){
   const canvas=map.getContainer(),w=canvas.clientWidth,h=canvas.clientHeight;
-  const x=Math.max(12,Math.min(64,Math.floor(w/6)));
-  return {left:x,right:x,top:Math.max(12,Math.min(88,Math.floor(h/4))),bottom:Math.max(12,Math.min(56,Math.floor(h/6)))};
+  const x=Math.max(12,Math.min(36,Math.floor(w/10)));
+  const rect=canvas.getBoundingClientRect?.(),tools=$("atlas-tools").getBoundingClientRect?.(),card=$("memory-drawer").getBoundingClientRect?.();
+  const top=Math.max(12,Math.min(Math.floor(h*.38),tools&&rect?Math.ceil(tools.bottom-rect.top+12):88));
+  if(!rect||!card||!card.height)return {left:x,right:x,top,bottom:Math.max(12,Math.min(56,Math.floor(h/6)))};
+  const side=w>=760||w>h;
+  const bottom=side?36:Math.min(Math.floor(h*.46),Math.ceil(rect.bottom-card.top+12+(playback?55:0)));
+  return {left:x,right:side?Math.min(Math.floor(w*.5),Math.ceil(rect.right-card.left+12)):x,top,bottom};
 }
-function fitAll(duration=700,items=features){
+function fitAll(duration=700,items=features,playback=false){
   if(!ready||!features.length||currentView!=="explore")return;
   stopJourney();
   overview=true;
@@ -193,11 +199,14 @@ function fitAll(duration=700,items=features){
   map.stop();
   // A north-up overview keeps the whole bounding box in frame. Terrain remains enabled.
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
-  map.fitBounds(bounds,{padding:overviewPadding(),maxZoom:12.5,bearing:0,pitch:0,duration});
+  map.fitBounds(bounds,{padding:overviewPadding(playback),maxZoom:12.5,bearing:0,pitch:0,duration});
 }
 function footprintBounds(data,buffer=50){
   const vertices=data.features.flatMap(f=>f.geometry.coordinates[0].map(coordinates=>({geometry:{coordinates}})));
   return catalogBounds(vertices,buffer);
+}
+function closeMapSettings(){
+  $("map-settings").hidden=true;$("map-settings-toggle").setAttribute("aria-expanded","false");
 }
 function closeFootprintMenu(){
   $("footprints-menu").hidden=true;
@@ -388,12 +397,13 @@ function locate(f=selected,forceOrbit=false){
     map.once("moveend",orbitListener);
   }
   updateOrbitControl();
-  map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,padding:zeroPadding,duration:1000,essential:false});
+  map.flyTo({center:f.geometry.coordinates,zoom:v.zoom,pitch:is3D?v.pitch:0,bearing:is3D?v.bearing:0,padding:overviewPadding(),duration:1000,essential:false});
 }
 function panel(mode){
   const explore=mode==="explore", changed=currentView!==mode;
   if(changed&&explore)galleryScroll=window.scrollY;
   currentView=mode;
+  closeMapSettings();
   document.body.dataset.view=mode;
   $("explore").setAttribute("aria-pressed",String(explore));
   $("chronicle").setAttribute("aria-pressed",String(!explore));
@@ -444,7 +454,12 @@ function select(f,fly=false,writeLink=true){
   $("coordinates").textContent=lat.toFixed(6)+", "+lon.toFixed(6);
   $("note").textContent=p.note||"";$("note").hidden=!p.note;
   $("accuracy").textContent=p.locationAccuracy+" · "+p.locationSource;
-  $("memory-count").textContent="Memory "+(features.indexOf(f)+1)+" of "+features.length;
+  const order=sortedFeatures(),index=order.indexOf(f);
+  $("memory-count").textContent="Memory "+(index+1)+" / "+order.length;
+  $("compact-date").textContent=compactDate(f);
+  $("prev-memory").disabled=index<=0;
+  $("next-memory").disabled=index>=order.length-1;
+
   if(writeLink){overview=false;const url=new URL(location.href);url.searchParams.set("memory",p.id);url.searchParams.delete("view");history.replaceState(null,"",url);}
   document.querySelectorAll("[data-memory]").forEach(el=>{const active=el.dataset.memory===p.id;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
   if(fly)locate(f);
@@ -530,8 +545,8 @@ async function initMap(collection){
     $("z").value=memoryView(selected).exaggeration;$("z-value").textContent=$("z").value+"×";style.terrain=terrain();
     const start=memoryView(selected), bounds=catalogBounds(features), broad=overview;
     const center=broad?[(bounds[0][0]+bounds[1][0])/2,(bounds[0][1]+bounds[1][1])/2]:selected.geometry.coordinates;
-    map=new maplibregl.Map({container:"map",style,zoom:broad?3:start.zoom,pitch:broad?0:start.pitch,bearing:broad?0:start.bearing,center,maxPitch:75,maxZoom:17,renderWorldCopies:false});
-    map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+    map=new maplibregl.Map({container:"map",style,zoom:broad?3:start.zoom,pitch:broad?0:start.pitch,bearing:broad?0:start.bearing,center,maxPitch:75,maxZoom:17,renderWorldCopies:false,attributionControl:false});
+    map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
     let sourceError=false;
     map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
     map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
@@ -567,11 +582,36 @@ async function initMap(collection){
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
+$("map-settings-toggle").addEventListener("click",()=>{
+  closeFootprintMenu();
+  const opening=$("map-settings").hidden;
+  $("map-settings").hidden=!opening;$("map-settings-toggle").setAttribute("aria-expanded",String(opening));
+});
+function toggleMemoryDetails(open){
+  $("memory-details").hidden=!open;$("details-toggle").setAttribute("aria-expanded",String(open));
+}
+$("details-toggle").addEventListener("click",()=>toggleMemoryDetails($("memory-details").hidden));
+$("preview-toggle").addEventListener("click",()=>{
+  const drawer=$("memory-drawer"),collapsed=drawer.getAttribute("data-collapsed")!=="true";
+  drawer.setAttribute("data-collapsed",String(collapsed));
+  $("preview-toggle").setAttribute("aria-expanded",String(!collapsed));
+  $("preview-toggle").setAttribute("aria-label",collapsed?"Expand memory preview":"Collapse memory preview");
+  $("preview-toggle").title=collapsed?"Expand memory preview":"Collapse memory preview";
+  $("preview-toggle").textContent=collapsed?"+":"−";
+  if(collapsed)toggleMemoryDetails(false);
+});
+function stepMemory(delta){
+  const order=sortedFeatures(),next=order[order.indexOf(selected)+delta];
+  if(next)navigate("explore",next);
+}
+$("prev-memory").addEventListener("click",()=>stepMemory(-1));
+$("next-memory").addEventListener("click",()=>stepMemory(1));
 $("journey-toggle").addEventListener("click",toggleJourney);
 $("journey-close").addEventListener("click",stopJourney);
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
 $("view-map").addEventListener("click",()=>navigate("explore"));
 $("footprints-toggle").addEventListener("click",()=>{
+  closeMapSettings();
   const opening=$("footprints-menu").hidden;
   $("footprints-menu").hidden=!opening;$("footprints-toggle").setAttribute("aria-expanded",String(opening));
 });
