@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "laoban-malang",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      112.6299078,
+      -7.9407813
+    ]
+  },
+  "properties": {
+    "id": "laoban-malang",
+    "title": "Breakfast at Laoban Malang",
+    "place": "Mojolangu, Lowokwaru, Malang, East Java, Indonesia",
+    "photo": "assets/photos/2026-03-26--laoban-malang.webp",
+    "alt": "Two people sitting at a café table with toast, bowls and drinks.",
+    "note": "",
+    "locationSource": "Owner-provided Google Maps venue pin: https://maps.app.goo.gl/tDbU7GoThzBpwsuXA",
+    "locationAccuracy": "Manually geotagged venue; exact camera position not GPS-verified",
+    "capture": {
+      "date": "2026-03-26",
+      "time": "08:04:57",
+      "timezone": "+07:00",
+      "precision": "time",
+      "source": "exif",
+      "verified": true,
+      "originalFilename": "IMG_5540.jpg"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 15,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
