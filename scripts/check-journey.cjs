@@ -24,6 +24,8 @@ assert.equal(expr('journeyStops()[0].properties.capture.date'),"2017");
 assert.equal(expr('compactDate(journeyStops()[0])'),"2017");
 assert.match(expr('dateLabel(journeyStops()[0])'),/year only/);
 assert.equal(expr('journeyStops().find(f=>f.id==="dino-park-batu").properties.capture.date'),"2026-03-26");
+assert.ok(expr('journeyStops().findIndex(f=>f.id==="laoban-malang") < journeyStops().findIndex(f=>f.id==="dino-park-batu")'));
+assert.equal(expr('journeyStops().find(f=>f.id==="laoban-malang").properties.capture.time'),"08:04:57");
 assert.equal(expr('journeyStops().at(-1).properties.capture.date'),memories.map(f=>f.properties.capture.date).filter(Boolean).sort().at(-1));
 const future=JSON.parse(JSON.stringify(memories.find(f=>f.properties.capture.date)));
 future.properties.id="new-2020";future.properties.capture.date="2020-01-01";sandbox.future=future;
