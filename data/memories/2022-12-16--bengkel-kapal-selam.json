@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "bengkel-kapal-selam",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      106.1744187,
+      -2.1143717
+    ]
+  },
+  "properties": {
+    "id": "bengkel-kapal-selam",
+    "title": "Bengkel Kapal Selam",
+    "place": "Pulau Punai, Belinyu, Bangka, Bangka Belitung Islands, Indonesia",
+    "photo": "assets/photos/2022-12-16--bengkel-kapal-selam.webp",
+    "alt": "Four friends sitting on dark coastal rocks beneath a cloudy evening sky.",
+    "note": "",
+    "locationSource": "Owner-provided Google Maps place pin: https://maps.app.goo.gl/sZDwCUxZfwsvTL1s6?g_st=ac",
+    "locationAccuracy": "User-supplied map pin; exact camera position not GPS-verified",
+    "capture": {
+      "date": "2022-12-16",
+      "time": "17:36:14",
+      "timezone": "+07:00",
+      "precision": "time",
+      "source": "exif",
+      "verified": true,
+      "originalFilename": "20221216_173614.jpg"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 14,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
