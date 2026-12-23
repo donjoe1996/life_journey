@@ -15,12 +15,14 @@ for(const btn of [...cards,...timeline]){
  assert.equal(btn.children[1].children[0].className,"memory-title");assert.equal(btn.children[1].children[1].className,"memory-date");
  assert.ok(btn.attrs["aria-label"]);assert.ok(btn.title);
 }
-assert.equal(cards[0].children[1].children[1].textContent,"23 Aug 2025");
-assert.ok(cards[0].children[0].children.some(el=>el.className==="thumb-play"));
+assert.equal(cards.find(card=>card.dataset.memory==="pantai-pasut").children[1].children[1].textContent,"23 Aug 2025");
+assert.equal(cards.find(card=>card.dataset.memory==="dino-park-batu").children[1].children[1].textContent,"26 Mar 2026");
+assert.deepEqual(cards.map(card=>card.dataset.memory),[...memories].sort((a,b)=>[b.properties.capture.date,b.properties.capture.time].filter(Boolean).join("T").localeCompare([a.properties.capture.date,a.properties.capture.time].filter(Boolean).join("T"))).map(f=>f.id));
+assert.ok(cards.find(card=>card.dataset.memory==="pantai-pasut").children[0].children.some(el=>el.className==="thumb-play"));
 assert.equal(cards.at(-1).children[1].children[1].textContent,"Undated");
 assert.match(css,/\.memory-thumb\{[^\n]+aspect-ratio:1/);
 assert.match(css,/\.memory-thumb img\{[^\n]+object-fit:cover/);
-cards[1].listeners.click();assert.equal(nodes.title.textContent,"Mount Agung");assert.equal(doc.body.dataset.view,"explore");
+cards.find(card=>card.dataset.memory.startsWith("mount-agung")).listeners.click();assert.equal(nodes.title.textContent,"Mount Agung");assert.equal(doc.body.dataset.view,"explore");
  nodes.chronicle.listeners.click();assert.equal(doc.body.dataset.view,"chronicle");
 console.log("Chronicle cards, date formatting, video badge, uniform crop, selection, and timeline passed.");
 

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "dino-park-batu",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      112.553764,
+      -7.897542
+    ]
+  },
+  "properties": {
+    "id": "dino-park-batu",
+    "title": "Dino Park — Jatim Park 3",
+    "place": "Beji, Junrejo, Batu, East Java, Indonesia",
+    "photo": "assets/photos/2026-03-26--dino-park-batu.webp",
+    "alt": "Two visitors posing and pointing toward a tall dinosaur sculpture beside a garden path in Dino Park.",
+    "note": "",
+    "locationSource": "Owner-confirmed venue; approximate courtyard reference from https://commons.wikimedia.org/wiki/File:Halaman_Dino_Park_Kota_Batu.jpg ; official venue address: https://jatimpark3.jtp.id/attraction/jawa-timur-park-3-67634?currency=usd&lang=en",
+    "locationAccuracy": "Approximate Dino Park courtyard reference; exact camera position not GPS-verified",
+    "capture": {
+      "date": "2026-03-26",
+      "time": "13:36:04",
+      "timezone": "+07:00",
+      "precision": "time",
+      "source": "exif",
+      "verified": true,
+      "originalFilename": "IMG_5903.JPG"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 15,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
