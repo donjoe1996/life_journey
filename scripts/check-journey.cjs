@@ -1,0 +1,52 @@
+"use strict";
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
+const root=path.join(__dirname,".."),nodes={},sources={},layers={},frames=new Map(),positions=[],selectedIds=[];
+let frameId=0,clock=0,removed=0,reduced=false,fitCount=0;
+function node(){return {dataset:{},attrs:{},listeners:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.listeners[k]=f;}};}
+const doc={getElementById(id){return nodes[id]??(nodes[id]=node());},createElement:node,querySelectorAll(){return [];},body:{dataset:{}}};
+const mapMock={
+ getContainer:()=>({clientWidth:400,clientHeight:430}),stop(){},jumpTo(){},fitBounds(){fitCount++;},getStyle:()=>({layers:[{id:"labels",type:"symbol"}]}),
+ addSource(id,data){sources[id]=data;},getSource:id=>sources[id],removeSource(id){delete sources[id];},
+ addLayer(l,before){assert.equal(before,"labels");layers[l.id]=l;},getLayer:id=>layers[id],removeLayer(id){delete layers[id];},setFilter(id,f){layers[id].filter=f;}
+};
+class Marker{setLngLat(p){positions.push([...p]);return this;}addTo(){return this;}remove(){removed++;}}
+const index=JSON.parse(fs.readFileSync(path.join(root,"data/index.json")));
+const memories=index.memories.map(p=>JSON.parse(fs.readFileSync(path.join(root,"data",p)))).reverse();
+const sandbox={document:doc,MemoryStore:{load:()=>new Promise(()=>{})},URL,location:{href:"https://example.org/?memory=abc"},history:{replaceState(_,__,url){sandbox.location.href=String(url);}},console,clearTimeout(){},window:{matchMedia:()=>({matches:reduced})},maplibregl:{Marker},mapMock,memories,requestAnimationFrame(fn){frames.set(++frameId,fn);return frameId;},cancelAnimationFrame(id){frames.delete(id);}};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,"app.js"),"utf8"),sandbox);
+const expr=s=>vm.runInContext(s,sandbox);
+const tick=(n=1)=>{for(let i=0;i<n;i++){clock+=100;const next=[...frames.values()];frames.clear();for(const fn of next)fn(clock);}};
+expr('features=memories;catalog={features};map=mapMock;ready=true;currentView="explore";updateJourneyControl()');
+assert.equal(expr('journeyStops().length'),7);
+assert.equal(expr('journeyStops()[0].properties.capture.date'),"2018-07-07");
+assert.equal(expr('journeyStops().at(-1).properties.capture.date'),"2025-08-23");
+const future=JSON.parse(JSON.stringify(memories.find(f=>f.properties.capture.date)));
+future.properties.id="new-2020";future.properties.capture.date="2020-01-01";sandbox.future=future;
+expr("features.push(future)");
+assert.equal(expr('journeyStops()[1].properties.id'),"new-2020");expr("features.pop()");
+const seam=JSON.parse(JSON.stringify(expr('journeyLeg([179,0],[-179,2]).geometry')));
+assert.equal(seam.type,"MultiLineString");assert.equal(seam.coordinates[0][1][0],180);assert.equal(seam.coordinates[1][0][0],-180);
+assert.equal(Math.abs(expr('journeyLeg([179,0],[-179,2]).point(.5)[0]')),180);
+assert.ok(Math.abs(expr('journeyLeg([10,20],[12,30]).point(1)[1]')-30)<1e-8);
+assert.equal(expr('journeyLeg([5,5],[5,5]).point(.5)[0]'),5);
+nodes["journey-toggle"].listeners.click();
+assert.equal(fitCount,1);assert.equal(sources["chronicle-journey"].data.features.length,6);
+assert.equal(nodes["journey-toggle"].textContent,"❚❚ Pause");
+assert.equal(nodes["title"].textContent,"Bakan Mine — J Resources");
+assert.equal(nodes["journey-undated"].textContent,"3 undated memories excluded from playback");
+assert.ok(sandbox.location.href.includes("view=map"));assert.ok(!sandbox.location.href.includes("memory="));
+tick(15);const before=positions.length;
+nodes["journey-toggle"].listeners.click();assert.equal(frames.size,0);
+tick(100);assert.equal(positions.length,before);assert.equal(nodes["journey-toggle"].textContent,"▶ Resume");
+nodes["journey-toggle"].listeners.click();tick(20);
+assert.equal(expr("journey.index"),1);assert.equal(nodes.title.textContent,"Aerial Survey");
+tick(300);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,"Pantai Pasut");assert.equal(frames.size,0);
+assert.equal(layers["journey-active"].filter[2],5);
+nodes["journey-toggle"].listeners.click();assert.equal(expr("journey.index"),0);assert.equal(removed,1);
+nodes["journey-close"].listeners.click();assert.equal(Object.keys(layers).length,0);assert.equal(Object.keys(sources).length,0);assert.equal(frames.size,0);
+assert.equal(nodes["journey-panel"].hidden,true);assert.equal(nodes["journey-map-caption"].hidden,true);
+reduced=true;nodes["journey-toggle"].listeners.click();tick(15);
+assert.deepEqual(positions.at(-1),memories.find(f=>f.properties.capture.date==="2018-07-07").geometry.coordinates);
+tick(20);assert.equal(expr("journey.index"),1);
+expr("fitAll(0)");assert.equal(expr("journey"),null);assert.equal(frames.size,0);
+console.log("Journey dates, dynamic catalog updates, antimeridian, pause/resume/replay/close, selected memory, reduced motion, and overview reset passed.");

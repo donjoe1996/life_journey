@@ -24,6 +24,123 @@ const dateLabel = f => { const c=f.properties.capture; return c?.date ? [c.date,
 const status = message => { $("map-status").textContent=message; $("map-status").hidden=!message; };
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,3000);}
 function sortedFeatures(){return [...features].sort((a,b)=>captureKey(b).localeCompare(captureKey(a)));}
+// Chronological links are illustrative, not observed tracks or actual travel times.
+const JOURNEY_SOURCE="chronicle-journey", JOURNEY_LAYERS=["journey-outline","journey-links","journey-active"];
+const JOURNEY_TRAVEL=2200,JOURNEY_HOLD=850;
+let journey=null,journeyFrame=null,journeyMarker=null;
+function journeyStops(items=features){
+  return items.filter(f=>{
+    const d=f.properties.capture?.date;
+    return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+"T00:00:00Z"))&&new Date(d+"T00:00:00Z").toISOString().slice(0,10)===d;
+  }).sort((a,b)=>captureKey(a).localeCompare(captureKey(b))||a.properties.id.localeCompare(b.properties.id));
+}
+const wrapLon=lon=>((lon+180)%360+360)%360-180;
+const mercLat=lat=>Math.asinh(Math.tan(Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/180));
+const invMercLat=y=>Math.atan(Math.sinh(y))*180/Math.PI;
+function journeyLeg(a,b){
+  const x=a[0],end=x+wrapLon(b[0]-x),y=mercLat(a[1]),dy=mercLat(b[1])-y;
+  const point=t=>[wrapLon(x+(end-x)*t),invMercLat(y+dy*t)];
+  // Split at the antimeridian so the map never draws a world-spanning link.
+  const first=[x,invMercLat(y)],last=[b[0],invMercLat(y+dy)];
+  const boundary=end>180?180:end< -180?-180:null;
+  let lines;
+  if(boundary!==null){
+    const t=(boundary-x)/(end-x),lat=invMercLat(y+dy*t);
+    lines=[[first,[boundary,lat]],[[-boundary,lat],last]];
+  }else{
+    // Normalize the endpoint representation when it lies exactly on the seam.
+    lines=[[first,[end,last[1]]]];
+  }
+  return {point,geometry:{type:lines.length===1?"LineString":"MultiLineString",coordinates:lines.length===1?lines[0]:lines}};
+}
+function journeyData(stops){
+  const legs=stops.slice(1).map((f,i)=>journeyLeg(stops[i].geometry.coordinates,f.geometry.coordinates));
+  return {legs,data:{type:"FeatureCollection",features:legs.map((leg,i)=>({type:"Feature",properties:{leg:i},geometry:leg.geometry}))}};
+}
+function updateJourneyControl(){
+  const btn=$("journey-toggle");
+  btn.disabled=!ready||journeyStops().length<2;
+  btn.textContent=journey?.running?"❚❚ Pause":journey?.finished?"↻ Replay":journey?"▶ Resume":"▶ Journey";
+  btn.setAttribute("aria-pressed",String(!!journey?.running));
+  $("journey-close").hidden=!journey;
+  $("journey-panel").hidden=!journey;
+  $("journey-map-caption").hidden=!journey;
+}
+function journeySelect(i){
+  const f=journey.stops[i];
+  select(f,false,false); // Keep the overview URL and never trigger per-memory orbit.
+  $("journey-step").textContent=(i+1)+" / "+journey.stops.length+" · "+compactDate(f);
+  $("journey-map-caption").textContent=compactDate(f)+" · "+f.properties.title;
+  $("journey-progress").max=journey.stops.length-1;
+  $("journey-progress").value=i;
+}
+function journeySetLeg(i){
+  map.setFilter("journey-active",["<=",["get","leg"],i]);
+}
+function journeyTick(timestamp){
+  journeyFrame=null;
+  const state=journey;if(!state?.running)return;
+  if(state.last===null)state.last=timestamp;
+  state.elapsed+=Math.max(0,Math.min(100,timestamp-state.last));
+  state.last=timestamp;
+  const i=state.index;
+  // At each location, pause long enough to register the date and photo.
+  if(state.elapsed<JOURNEY_HOLD){
+    journeyMarker.setLngLat(state.stops[i].geometry.coordinates);
+  }else if(i===state.stops.length-1){
+    state.running=false;state.finished=true;updateJourneyControl();return;
+  }else{
+    if(!state.departed){state.departed=true;journeySetLeg(i);}
+    const t=Math.min(1,(state.elapsed-JOURNEY_HOLD)/JOURNEY_TRAVEL);
+    if(!state.reduceMotion||t===1)journeyMarker.setLngLat(state.legs[i].point(t));
+    if(t===1){
+      state.index++;state.elapsed=0;state.departed=false;journeySelect(state.index);
+    }
+  }
+  journeyFrame=requestAnimationFrame(journeyTick);
+}
+function pauseJourney(){
+  if(!journey?.running)return;
+  journey.running=false;journey.last=null;
+  if(journeyFrame!==null)cancelAnimationFrame(journeyFrame);
+  journeyFrame=null;updateJourneyControl();
+}
+function stopJourney(){
+  if(!journey)return;
+  pauseJourney();
+  journeyMarker?.remove();journeyMarker=null;
+  for(const id of [...JOURNEY_LAYERS].reverse())if(map?.getLayer(id))map.removeLayer(id);
+  if(map?.getSource(JOURNEY_SOURCE))map.removeSource(JOURNEY_SOURCE);
+  journey=null;updateJourneyControl();
+}
+function startJourney(){
+  if(!ready||currentView!=="explore")return;
+  const stops=journeyStops();if(stops.length<2)return;
+  stopJourney();closeFootprintMenu();footprintIntent++;
+  fitAll(0);
+  const {legs,data}=journeyData(stops);
+  map.addSource(JOURNEY_SOURCE,{type:"geojson",data});
+  // Above footprint fills, below labels. The moving DOM marker stays above terrain.
+  const before=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
+  const layer=(id,paint,filter)=>map.addLayer({id,source:JOURNEY_SOURCE,type:"line",layout:{"line-cap":"round","line-join":"round"},paint,...(filter?{filter}:{})},before);
+  layer("journey-outline",{"line-color":"#133b40","line-width":4,"line-opacity":0.65});
+  layer("journey-links",{"line-color":"#b6e6e4","line-width":2,"line-opacity":0.8,"line-dasharray":[2,3]});
+  layer("journey-active",{"line-color":"#23e4eb","line-width":3,"line-opacity":0.95,"line-dasharray":[2,2]},["<=",["get","leg"],-1]);
+  const light=document.createElement("div");light.className="journey-light";light.setAttribute("aria-hidden","true");
+  journeyMarker=new maplibregl.Marker({element:light,anchor:"center",pitchAlignment:"viewport",rotationAlignment:"viewport",opacityWhenCovered:1}).setLngLat(stops[0].geometry.coordinates).addTo(map);
+  journey={stops,legs,index:0,elapsed:0,last:null,departed:false,running:true,finished:false,reduceMotion:!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
+  journeySelect(0);
+  $("journey-undated").textContent=(features.length-stops.length)+" undated memories excluded from playback";
+  $("journey-undated").hidden=features.length===stops.length;
+  updateJourneyControl();
+  journeyFrame=requestAnimationFrame(journeyTick);
+}
+function toggleJourney(){
+  if(journey?.running){pauseJourney();return;}
+  if(!journey||journey.finished){startJourney();return;}
+  journey.running=true;journey.last=null;updateJourneyControl();journeyFrame=requestAnimationFrame(journeyTick);
+}
+
 // Geographic buffer, not viewport padding: spherical Earth, 50 km.
 const OVERVIEW_BUFFER_KM=50;
 function catalogBounds(items, bufferKm=OVERVIEW_BUFFER_KM){
@@ -48,6 +165,7 @@ function overviewPadding(){
 }
 function fitAll(duration=700){
   if(!ready||!features.length||currentView!=="explore")return;
+  stopJourney();
   overview=true;
   stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.delete("footprint");url.searchParams.set("view","map");history.replaceState(null,"",url);
@@ -68,6 +186,7 @@ function closeFootprintMenu(){
 function fitFootprint(id=focusedFootprint){
   const state=footprintStates[id],config=footprints[id];
   if(!ready||!state?.visible||!state.data||currentView!=="explore")return;
+  stopJourney();
   focusedFootprint=id;footprintUI();closeFootprintMenu();
   overview=true;stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");url.searchParams.set("footprint",id);history.replaceState(null,"",url);
@@ -232,6 +351,7 @@ function wireOrbitGestures(){
 }
 function locate(f=selected,forceOrbit=false){
   if(!f||!ready||currentView!=="explore")return;
+  stopJourney();
   stopOrbit(true);
   overview=false;
   const url=new URL(location.href);url.searchParams.set("memory",f.properties.id);url.searchParams.delete("view");history.replaceState(null,"",url);
@@ -268,6 +388,7 @@ function panel(mode){
 }
 function navigate(mode, f=null, push=true){
   if(!catalog)return;
+  stopJourney();
   const existing=new URL(location.href),url=new URL(existing);
   url.searchParams.delete("memory");url.searchParams.delete("view");
   if(mode==="chronicle")url.searchParams.delete("footprint");
@@ -400,7 +521,7 @@ async function initMap(collection){
       // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
       map.addSource("memories",{type:"geojson",data:collection,cluster:false});
       ready=true;["mode","reset","z","locate"].forEach(id=>$(id).disabled=false);
-      footprintUI();
+      footprintUI();updateJourneyControl();
       if(currentView==="explore"){
         const wantsFootprint=footprintParam(new URLSearchParams(location.search));
         map.resize();if(overview)fitAll(0);else locate(selected);
@@ -412,7 +533,7 @@ async function initMap(collection){
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
     $("mode").onclick=()=>{
-      stopOrbit(true);is3D=!is3D;
+      stopJourney();stopOrbit(true);is3D=!is3D;
       $("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;
       map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);
       if(overview){fitAll(0);}else if(is3D){locate(selected);}else{map.easeTo({pitch:0,bearing:0});updateOrbitControl();}
@@ -426,6 +547,8 @@ async function initMap(collection){
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
+$("journey-toggle").addEventListener("click",toggleJourney);
+$("journey-close").addEventListener("click",stopJourney);
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
 $("view-map").addEventListener("click",()=>navigate("explore"));
 $("footprints-toggle").addEventListener("click",()=>{
@@ -444,6 +567,7 @@ $("locate").addEventListener("click",()=>locate());
 let resumeSoundtrack=false;
 $("photo-open").addEventListener("click",()=>{
   if(!selected)return;
+  pauseJourney();
   const p=selected.properties,video=$("full-video"),photo=$("full-photo"),isVideo=p.media?.type==="video",soundtrack=$("soundtrack-audio");
   photo.hidden=isVideo;video.hidden=!isVideo;
   $("lightbox").setAttribute("aria-label",isVideo?"Video memory":"Full photo");

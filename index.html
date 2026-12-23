@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A personal atlas of places, moments and memories.">
   <title>Life Journey — Personal atlas</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223-footprints5">
+  <link rel="stylesheet" href="./styles.css?v=20261223-journey1">
   <script src="./memory-store.js" defer></script>
-  <script src="./app.js?v=20261223-footprints5" defer></script>
+  <script src="./app.js?v=20261223-journey1" defer></script>
   <script src="./soundtrack.js" defer></script>
 </head>
 <body data-view="chronicle">
@@ -39,10 +39,13 @@
       <div class="map-tools">
         <button id="mode" aria-pressed="true" disabled>3D terrain</button>
         <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
+        <button id="journey-toggle" type="button" aria-pressed="false" title="Play dated memories in chronological order" disabled>▶ Journey</button>
+        <button id="journey-close" type="button" aria-label="Close journey playback" title="Close journey playback" hidden>×</button>
         <button id="footprints-toggle" type="button" aria-expanded="false" aria-controls="footprints-menu">Footprints ▾</button>
         <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
         <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
       <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
+        <div id="journey-map-caption" role="status" hidden></div>
         <div id="footprints-menu" hidden aria-label="Regional footprint layers">
           <div class="footprint-row"><div><strong>Sumatra</strong><small>Dec 2020 – Apr 2023</small></div><button id="toggle-sumatra" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-sumatra" type="button" disabled>Fit</button></div>
           <div class="footprint-row"><div><strong>Bangka</strong><small>12–17 Dec 2022</small></div><button id="toggle-bangka" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bangka" type="button" disabled>Fit</button></div>
@@ -59,6 +62,12 @@
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
     </section>
     <aside class="drawer" aria-label="Selected memory">
+      <section id="journey-panel" aria-label="Journey playback" hidden>
+        <div class="journey-heading"><strong>Journey</strong><span id="journey-step"></span></div>
+        <progress id="journey-progress" max="1" value="0" aria-label="Journey progress"></progress>
+        <p>Illustrative links, not recorded routes.</p>
+        <p id="journey-undated" hidden></p>
+      </section>
       <div id="memory-panel">
         <div class="eyebrow" id="memory-count"></div>
         <h1 id="title">Loading memory…</h1>
