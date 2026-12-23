@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "lengkuas-island",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      107.62091,
+      -2.53728
+    ]
+  },
+  "properties": {
+    "id": "lengkuas-island",
+    "title": "Lengkuas Island",
+    "place": "Sijuk, Belitung, Bangka Belitung Islands, Indonesia",
+    "photo": "assets/photos/2022-12-21--lengkuas-island.webp",
+    "alt": "A visitor relaxing on the bow of a boat at a sandy beach with the white lighthouse of Lengkuas Island behind.",
+    "note": "",
+    "locationSource": "Visually identified lighthouse, consistent with the Belitung trip dates; landmark reference: https://mapcarta.com/id/W1352492133; official destination description: https://www.indonesia.travel/id/id/destination/sumatra/bangka-belitung-islands/belitung---lengkuas-island",
+    "locationAccuracy": "Approximate lighthouse reference; exact camera position not GPS-verified",
+    "capture": {
+      "date": "2022-12-21",
+      "time": "09:23:25",
+      "timezone": "+07:00",
+      "precision": "time",
+      "source": "exif",
+      "verified": true,
+      "originalFilename": "20221221_092325 (1).jpg"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 14,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}

@@ -17,7 +17,9 @@ vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,"app.js
 const expr=s=>vm.runInContext(s,sandbox);
 const tick=(n=1)=>{for(let i=0;i<n;i++){clock+=100;const next=[...frames.values()];frames.clear();for(const fn of next)fn(clock);}};
 expr('features=memories;catalog={features};map=mapMock;ready=true;currentView="explore";updateJourneyControl()');
-assert.equal(expr('journeyStops().length'),7);
+const datedCount=memories.filter(f=>f.properties.capture.date).length;
+assert.equal(expr('journeyStops().length'),datedCount);
+assert.equal(expr('journeyStops().find(f=>f.properties.id==="lengkuas-island").properties.capture.date'),"2022-12-21");
 assert.equal(expr('journeyStops()[0].properties.capture.date'),"2018-07-07");
 assert.equal(expr('journeyStops().at(-1).properties.capture.date'),"2025-08-23");
 const future=JSON.parse(JSON.stringify(memories.find(f=>f.properties.capture.date)));
@@ -45,7 +47,7 @@ for(const test of ['journeyLeg([179,-30],[179,30])','journeyLeg([-179,30],[-179,
 assert.ok(Math.abs(expr('journeyLeg([10,20],[12,30]).point(1)[1]')-30)<1e-8);
 assert.equal(expr('journeyLeg([5,5],[5,5]).point(.5)[0]'),5);
 nodes["journey-toggle"].listeners.click();
-assert.equal(fitCount,1);assert.equal(sources["chronicle-journey"].data.features.length,6);
+assert.equal(fitCount,1);assert.equal(sources["chronicle-journey"].data.features.length,datedCount-1);
 for(const f of sources["chronicle-journey"].data.features){
  const lines=f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.coordinates;
  for(const line of lines)for(const [x,y] of line){assert.ok(x>=lastBounds[0][0]&&x<=lastBounds[1][0]&&y>=lastBounds[0][1]&&y<=lastBounds[1][1]);}
@@ -60,8 +62,8 @@ nodes["journey-toggle"].listeners.click();assert.equal(frames.size,0);
 tick(100);assert.equal(positions.length,before);assert.equal(nodes["journey-toggle"].textContent,"▶ Resume");
 nodes["journey-toggle"].listeners.click();tick(20);
 assert.equal(expr("journey.index"),1);assert.equal(nodes.title.textContent,"Aerial Survey");
-tick(300);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,"Pantai Pasut");assert.equal(frames.size,0);
-assert.equal(layers["journey-active"].filter[2],5);
+tick(datedCount*40);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,"Pantai Pasut");assert.equal(frames.size,0);
+assert.equal(layers["journey-active"].filter[2],datedCount-2);
 nodes["journey-toggle"].listeners.click();assert.equal(expr("journey.index"),0);assert.equal(removed,1);
 nodes["journey-close"].listeners.click();assert.equal(Object.keys(layers).length,0);assert.equal(Object.keys(sources).length,0);assert.equal(frames.size,0);
 assert.equal(nodes["journey-panel"].hidden,true);assert.equal(nodes["journey-map-caption"].hidden,true);
