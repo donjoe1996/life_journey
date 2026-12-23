@@ -5,22 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="A personal atlas of places, moments and memories.">
   <title>Life Journey — Personal atlas</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223-card-inset">
+  <link rel="stylesheet" href="./styles.css?v=20261223-burger-menu">
   <script src="./memory-store.js?v=20261223-year-precision" defer></script>
-  <script src="./app.js?v=20261223-malang-footprint" defer></script>
-  <script src="./soundtrack.js" defer></script>
+  <script src="./app.js?v=20261223-burger-menu" defer></script>
+  <script src="./soundtrack.js?v=20261223-burger-menu" defer></script>
 </head>
 <body data-view="chronicle">
-  <header>
+  <header id="atlas-tools">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◈</span> Life Journey</a>
+    <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="atlas-menu" aria-label="Open menu" title="Open menu"><span class="burger-icon" aria-hidden="true"></span></button>
+    <div id="atlas-menu" hidden aria-label="Life Journey menu">
+      <h2>Life Journey</h2>
     <nav class="view-nav" aria-label="View memories">
       <button id="chronicle" aria-pressed="true">Chronicle</button>
       <button id="explore" aria-pressed="false">Map</button>
     </nav>
     <div class="header-actions">
-      <a class="add-link" href="./add.html" aria-label="Add memory"><span aria-hidden="true">+</span><span class="add-label"> Add memory</span></a>
-      <button id="soundtrack-toggle" type="button" aria-label="Play soundtrack" aria-pressed="false" title="Play or pause soundtrack">♪</button>
+      <a class="add-link" href="./add.html" aria-label="Add memory"><span aria-hidden="true">+</span><span class="add-label">Add memory</span></a>
+      <button id="soundtrack-toggle" type="button" aria-label="Play soundtrack" aria-pressed="false" title="Play or pause soundtrack">Play music</button>
       <button id="share" class="share">Share <span aria-hidden="true">↗</span></button>
+    </div>
+      <div class="map-only menu-section menu-map-actions" aria-label="Map actions">
+        <button id="reset" type="button" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
+        <button id="journey-toggle" type="button" aria-pressed="false" title="Play dated memories in chronological order" disabled>▶ Journey</button>
+      </div>
+      <button id="footprints-toggle" class="menu-disclosure map-only" type="button" aria-expanded="false" aria-controls="footprints-menu">Footprints ▾</button>
+        <div id="footprints-menu" class="menu-section map-only" hidden aria-label="Regional footprint layers">
+          <div class="footprint-row"><div><strong>Malang</strong><small>Dec 2017 – Mar 2026</small></div><button id="toggle-malang" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-malang" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Sumatra</strong><small>Dec 2020 – Apr 2023</small></div><button id="toggle-sumatra" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-sumatra" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Bangka</strong><small>12–17 Dec 2022</small></div><button id="toggle-bangka" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bangka" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Belitung</strong><small>18–21 Dec 2022</small></div><button id="toggle-belitung" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-belitung" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Gorontalo</strong><small>Nov–Dec 2021</small></div><button id="toggle-gorontalo" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-gorontalo" type="button" disabled>Fit</button></div>
+          <div class="footprint-row"><div><strong>Bolaang Mongondow</strong><small>17–18 Jan 2024</small></div><button id="toggle-bolaang-mongondow" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bolaang-mongondow" type="button" disabled>Fit</button></div>
+        </div>
+      <button id="map-settings-toggle" class="menu-disclosure" type="button" aria-expanded="false" aria-controls="map-settings">Settings ▾</button>
+        <div id="map-settings" class="menu-section" hidden aria-label="Map settings">
+          
+          <div class="settings-row map-only"><span>Terrain mode</span><button id="mode" type="button" aria-pressed="true" disabled>3D terrain</button></div>
+          <div class="settings-row map-only" id="rotation-row" hidden><span>Auto rotation</span><button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button></div>
+          <label class="z-control map-only"><span>Terrain height</span><input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
+          <label class="audio-volume"><span>Music volume</span><input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
+        </div>
     </div>
   </header>
   <main>
@@ -36,31 +61,10 @@
     </section>
     <section class="map-wrap" aria-label="Interactive geographic photo atlas">
       <div id="map"></div>
-      <div class="map-tools" id="atlas-tools">
-        <button id="mode" aria-pressed="true" disabled>3D terrain</button>
-        <button id="reset" title="Fit all memories" aria-label="Fit all memories" disabled>Fit all</button>
-        <button id="journey-toggle" type="button" aria-pressed="false" title="Play dated memories in chronological order" disabled>▶ Journey</button>
-        <button id="journey-close" type="button" aria-label="Close journey playback" title="Close journey playback" hidden>×</button>
-        <button id="footprints-toggle" type="button" aria-expanded="false" aria-controls="footprints-menu">Footprints ▾</button>
-        <button id="orbit" type="button" aria-pressed="false" hidden>Rotate</button>
-        <button id="map-settings-toggle" type="button" aria-expanded="false" aria-controls="map-settings" aria-label="Map settings" title="Map settings">⚙</button>
-        <div id="map-settings" hidden>
-        <label class="z-control">Z <input id="z" type="range" min="0.5" max="2" step="0.1" value="1" disabled><output id="z-value">1×</output></label>
-      <label class="audio-volume" title="Soundtrack volume">♪ <input id="soundtrack-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Soundtrack volume"></label>
-        </div>
-        <div id="journey-map-caption" role="status" hidden></div>
-        <div id="footprints-menu" hidden aria-label="Regional footprint layers">
-          <div class="footprint-row"><div><strong>Malang</strong><small>Dec 2017 – Mar 2026</small></div><button id="toggle-malang" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-malang" type="button" disabled>Fit</button></div>
-          <div class="footprint-row"><div><strong>Sumatra</strong><small>Dec 2020 – Apr 2023</small></div><button id="toggle-sumatra" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-sumatra" type="button" disabled>Fit</button></div>
-          <div class="footprint-row"><div><strong>Bangka</strong><small>12–17 Dec 2022</small></div><button id="toggle-bangka" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bangka" type="button" disabled>Fit</button></div>
-          <div class="footprint-row"><div><strong>Belitung</strong><small>18–21 Dec 2022</small></div><button id="toggle-belitung" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-belitung" type="button" disabled>Fit</button></div>
-          <div class="footprint-row"><div><strong>Gorontalo</strong><small>Nov–Dec 2021</small></div><button id="toggle-gorontalo" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-gorontalo" type="button" disabled>Fit</button></div>
-          <div class="footprint-row"><div><strong>Bolaang Mongondow</strong><small>17–18 Jan 2024</small></div><button id="toggle-bolaang-mongondow" type="button" aria-pressed="false" aria-busy="false">Show</button><button id="fit-bolaang-mongondow" type="button" disabled>Fit</button></div>
-        </div>
+      <div id="journey-map-caption" role="status" hidden></div>
       <div id="footprint-legend" hidden>
         <div><span class="footprint-swatch" aria-hidden="true"></span><strong id="footprint-legend-title">Footprints</strong><button id="fit-footprint" type="button">Fit</button></div>
         <span id="footprint-legend-date">Approximate coverage</span>
-      </div>
       </div>
       <div id="map-status" role="status">Loading terrain…</div>
       <div id="map-info"><span id="zoom">—</span> <span>WGS84</span></div>
@@ -68,7 +72,7 @@
     <aside class="drawer" id="memory-drawer" data-collapsed="false" aria-label="Selected memory">
       <div class="preview-heading"><span class="eyebrow" id="memory-count"></span><button id="preview-toggle" aria-expanded="true" aria-controls="memory-panel" aria-label="Collapse memory preview" title="Collapse memory preview">−</button></div>
       <section id="journey-panel" aria-label="Journey playback" hidden>
-        <div class="journey-heading"><strong>Journey</strong><span id="journey-step"></span></div>
+        <div class="journey-heading"><strong>Journey</strong><span id="journey-step"></span><button id="journey-close" type="button" aria-label="Close journey playback" title="Close journey playback" hidden>×</button></div>
         <progress id="journey-progress" max="1" value="0" aria-label="Journey progress"></progress>
         <p>Illustrative links, not recorded routes.</p>
         <p id="journey-undated" hidden></p>

@@ -194,6 +194,7 @@ function overviewPadding(playback=false){
 function fitAll(duration=700,items=features,playback=false){
   if(!ready||!features.length||currentView!=="explore")return;
   stopJourney();
+  closeAtlasMenu();
   overview=true;
   stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.delete("footprint");url.searchParams.set("view","map");history.replaceState(null,"",url);
@@ -207,6 +208,14 @@ function footprintBounds(data,buffer=50){
   const vertices=data.features.flatMap(f=>f.geometry.coordinates[0].map(coordinates=>({geometry:{coordinates}})));
   return catalogBounds(vertices,buffer);
 }
+function closeAtlasMenu(restoreFocus=false){
+  $("atlas-menu").hidden=true;
+  $("menu-toggle").setAttribute("aria-expanded","false");
+  $("menu-toggle").setAttribute("aria-label","Open menu");
+  $("menu-toggle").title="Open menu";
+  closeMapSettings();closeFootprintMenu();
+  if(restoreFocus)$("menu-toggle").focus?.();
+}
 function closeMapSettings(){
   $("map-settings").hidden=true;$("map-settings-toggle").setAttribute("aria-expanded","false");
 }
@@ -218,7 +227,7 @@ function fitFootprint(id=focusedFootprint){
   const state=footprintStates[id],config=footprints[id];
   if(!ready||!state?.visible||!state.data||currentView!=="explore")return;
   stopJourney();
-  focusedFootprint=id;footprintUI();closeFootprintMenu();
+  focusedFootprint=id;footprintUI();closeAtlasMenu();
   overview=true;stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.set("view","map");url.searchParams.set("footprint",id);history.replaceState(null,"",url);
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
@@ -290,6 +299,7 @@ function hideFootprint(id){
 function updateOrbitControl(){
   const button=$("orbit");
   button.hidden=!ready||overview||!is3D;
+  $("rotation-row").hidden=button.hidden;
   button.textContent=rotating?"Pause rotation":"Rotate";
   button.setAttribute("aria-pressed",String(rotating));
 }
@@ -405,7 +415,7 @@ function panel(mode){
   const explore=mode==="explore", changed=currentView!==mode;
   if(changed&&explore)galleryScroll=window.scrollY;
   currentView=mode;
-  closeMapSettings();
+  closeAtlasMenu();
   document.body.dataset.view=mode;
   $("explore").setAttribute("aria-pressed",String(explore));
   $("chronicle").setAttribute("aria-pressed",String(!explore));
@@ -585,6 +595,20 @@ async function initMap(collection){
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
+// Single disclosure; nested sections stay inside its scrollable panel.
+$("menu-toggle").addEventListener("click",()=>{
+  if(!$("atlas-menu").hidden){closeAtlasMenu(true);return;}
+  $("atlas-menu").hidden=false;
+  $("menu-toggle").setAttribute("aria-expanded","true");
+  $("menu-toggle").setAttribute("aria-label","Close menu");
+  $("menu-toggle").title="Close menu";
+});
+document.addEventListener?.("pointerdown",event=>{
+  if(!$("atlas-tools").contains(event.target))closeAtlasMenu();
+});
+document.addEventListener?.("keydown",event=>{
+  if(event.key==="Escape"&&!$("atlas-menu").hidden)closeAtlasMenu(true);
+});
 $("map-settings-toggle").addEventListener("click",()=>{
   closeFootprintMenu();
   const opening=$("map-settings").hidden;
@@ -609,9 +633,9 @@ function stepMemory(delta){
 }
 $("prev-memory").addEventListener("click",()=>stepMemory(-1));
 $("next-memory").addEventListener("click",()=>stepMemory(1));
-$("journey-toggle").addEventListener("click",toggleJourney);
+$("journey-toggle").addEventListener("click",()=>{closeAtlasMenu(true);toggleJourney();});
 $("journey-close").addEventListener("click",stopJourney);
-$("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
+$("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");else closeAtlasMenu(true);});
 $("view-map").addEventListener("click",()=>navigate("explore"));
 $("footprints-toggle").addEventListener("click",()=>{
   closeMapSettings();
@@ -648,6 +672,7 @@ $("lightbox").addEventListener("close",()=>{
   if(resumeSoundtrack){$("soundtrack-audio")?.play().catch(()=>{});resumeSoundtrack=false;}
 });
 $("share").addEventListener("click",async()=>{
+  closeAtlasMenu(true);
   const url=new URL(location.href);
   try{
     if(navigator.share){await navigator.share({title:"Life Journey",url:url.href});return;}
