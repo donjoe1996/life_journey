@@ -188,3 +188,15 @@ body[data-view=explore] #chronicle-panel{display:none}
 .footprint-row button[aria-pressed=true]{color:#f0deb0;background:#5a4e32;border-color:#c5a34f}
 .footprint-row button[aria-busy=true]{color:#f0deb0}
 @media(max-width:740px){#footprints-menu{padding:5px;max-width:calc(100vw - 55px)}.footprint-row{padding:6px 4px}.footprint-row button{padding:6px 8px}}
+
+/* Chronological journey: bright moving light, clearly distinct from gold footprint cells. */
+#journey-toggle{color:#b8f8f4;border-color:#6fa6a2;font-weight:650;white-space:nowrap}
+#journey-toggle[aria-pressed=true]{background:#23514e;border-color:#83d8d5}
+#journey-close{font-size:17px;padding:5px 9px;line-height:1.1}
+.journey-light{width:15px;height:15px;border-radius:50%;background:#f3ffff;border:2px solid #17858d;box-shadow:0 0 0 5px #23e4eb66,0 0 12px 6px #23e4eb;pointer-events:none;z-index:4}
+#journey-panel{background:#193633;border:1px solid #47706a;border-radius:10px;padding:12px;margin-bottom:16px;color:#d3f7f1}
+.journey-heading{display:flex;justify-content:space-between;gap:8px;font-size:12px;align-items:center}
+#journey-step{font-variant-numeric:tabular-nums;color:#b4e4da;text-align:right}
+#journey-progress{display:block;width:100%;height:5px;margin:9px 0;accent-color:#52d9d8}
+#journey-panel p{font-size:11px;color:#b4d2cb;line-height:1.4;margin:5px 0 0}
+#journey-map-caption{flex:0 0 100%;width:100%;min-width:0;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#17332fee;color:#d3f7f1;border:1px solid #6fa6a2;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:600}
