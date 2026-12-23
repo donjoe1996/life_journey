@@ -23,3 +23,7 @@ for(const name of fs.readdirSync(path.join(root,"data/memories")))if(name.endsWi
 for(const name of fs.readdirSync(path.join(root,"assets/photos")))if(/\.(webp|jpe?g|png)$/i.test(name)&&!photos.has("assets/photos/"+name))throw Error("Unindexed image: "+name);
 if(fs.existsSync(path.join(root,"assets/videos")))for(const name of fs.readdirSync(path.join(root,"assets/videos")))if(/\.mp4$/i.test(name)&&!videos.has("assets/videos/"+name))throw Error("Unindexed video: "+name);
 console.log("Catalog valid: "+ids.size+" memories.");
+
+
+const yearOnly={id:"year-test",properties:{capture:{date:"2017",precision:"year"}}};
+if(MemoryStore.fileStem(yearOnly)!=="2017--year-test")throw Error("Year-only filename mismatch");

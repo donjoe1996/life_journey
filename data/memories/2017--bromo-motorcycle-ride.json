@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "bromo-motorcycle-ride",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      112.953671875,
+      -7.9431125
+    ]
+  },
+  "properties": {
+    "id": "bromo-motorcycle-ride",
+    "title": "Bromo — Motorcycle Ride",
+    "place": "Ngadas, Sukapura, Probolinggo, East Java, Indonesia",
+    "photo": "assets/photos/2017--bromo-motorcycle-ride.webp",
+    "alt": "Four riders on two motorcycles beside a grassy volcanic landscape in the Bromo–Tengger caldera.",
+    "note": "",
+    "locationSource": "Owner-provided Plus Code 3X43+QF3, Gunung Bromo, recovered as full Open Location Code 6P4J3X43+QF3 using the Bromo locality and decoded to the cell centre.",
+    "locationAccuracy": "Manually geotagged Plus Code; exact camera position not independently GPS-verified",
+    "capture": {
+      "date": "2017",
+      "time": null,
+      "timezone": null,
+      "precision": "year",
+      "source": "owner-confirmed",
+      "verified": true,
+      "originalFilename": "1460779358774.jpg"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 13,
+      "pitch": 58,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
