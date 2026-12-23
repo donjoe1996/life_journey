@@ -5,6 +5,7 @@ const memoryView = f => ({...defaultView,...f?.properties.view});
 let features=[], selected, map, is3D=true, markers=[], ready=false, toastTimer;
 const zeroPadding={top:0,bottom:0,left:0,right:0};
 let overview=true, currentView="chronicle", catalog, mapLoading=false, galleryScroll=0;
+let viewportMemories=null, viewportFrame=null;
 const footprints={
   malang:{title:"Malang",date:"Dec 2017 – Mar 2026",file:"malang-2017-2026.geojson",buffer:5},
   sumatra:{title:"Sumatra",date:"Dec 2020 – Apr 2023",file:"sumatra-2020-2023.geojson",buffer:50},
@@ -308,7 +309,7 @@ function hideFootprint(id){
 }
 function updateOrbitControl(){
   const button=$("orbit");
-  button.hidden=!ready||overview||!is3D;
+  button.hidden=!ready||overview||!is3D||!selected;
   $("rotation-row").hidden=button.hidden;
   button.textContent=rotating?"Pause rotation":"Rotate";
   button.setAttribute("data-icon",rotating?"pause":"rotate");button.setAttribute("aria-label",rotating?"Pause rotation":"Rotate map");button.title=rotating?"Pause rotation":"Rotate map";
@@ -466,7 +467,53 @@ function routeFromUrl(push=false){
   const linked=features.find(f=>f.properties.id===params.get("memory"));
   navigate(linked||params.get("view")==="map"||footprintParam(params)?"explore":"chronicle",linked||null,push);
 }
-function select(f,fly=false,writeLink=true){
+// Use the projected point positions, not just a bounding rectangle around a
+// tilted map. The catalog remains the only source of photo locations.
+function visibleMemoryEntries(){
+  const {clientWidth:w,clientHeight:h}=map.getContainer();
+  if(!w||!h)return [];
+  return sortedFeatures().map(f=>{
+    const {x,y}=map.project(f.geometry.coordinates);
+    return {f,x,y,distance:(x-w/2)**2+(y-h/2)**2};
+  }).filter(({x,y})=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=w&&y>=0&&y<=h);
+}
+function updateMemoryNavigation(order=viewportMemories??sortedFeatures()){
+  const index=order.indexOf(selected);
+  $("memory-count").textContent=index<0?"No memories in view":"Memory "+(index+1)+" / "+order.length+(viewportMemories!==null?" · In view":"");
+  $("prev-memory").disabled=index<=0;
+  $("next-memory").disabled=index<0||index>=order.length-1;
+}
+function syncViewportMemories(){
+  if(!ready||currentView!=="explore"||journey||map.isMoving())return;
+  const entries=visibleMemoryEntries(),order=entries.map(({f})=>f);
+  // Keep the current photo while its point remains visible. During orbit,
+  // never replace the orbit target (including during pinch/zoom).
+  if(rotating&&!order.includes(selected))return;
+  const next=order.includes(selected)?selected:entries.reduce((best,e)=>!best||e.distance<best.distance?e:best,null)?.f;
+  viewportMemories=order;
+  if(next&&next!==selected)select(next,false,false,order);
+  else if(!next){
+    selected=undefined;
+    $("memory-panel").hidden=true;$("memory-empty").hidden=false;
+    document.querySelectorAll("[data-memory]").forEach(el=>{el.classList.toggle("selected",false);el.setAttribute("aria-pressed","false");});
+  }
+  updateMemoryNavigation(order);
+  updateOrbitControl();
+  // A manually changed extent is not the previously shared point.
+  const url=new URL(location.href),linked=url.searchParams.get("memory");
+  if(linked&&linked!==selected?.properties.id){
+    url.searchParams.delete("memory");url.searchParams.set("view","map");history.replaceState(null,"",url);
+  }
+}
+function scheduleViewportMemories(){
+  if(viewportFrame!==null)return;
+  // Defer until the camera settles, including chained fit/fly operations.
+  viewportFrame=requestAnimationFrame(()=>{viewportFrame=null;syncViewportMemories();});
+}
+function select(f,fly=false,writeLink=true,order=null){
+  viewportMemories=order;
+  $("memory-panel").hidden=false;$("memory-empty").hidden=true;
+  $("locate").disabled=!ready;
   selected=f;const p=f.properties,[lon,lat]=f.geometry.coordinates;
   $("title").textContent=p.title;$("place").textContent=p.place;
   $("photo").src=p.photo;$("photo").alt=p.alt;
@@ -477,11 +524,8 @@ function select(f,fly=false,writeLink=true){
   $("coordinates").textContent=lat.toFixed(6)+", "+lon.toFixed(6);
   $("note").textContent=p.note||"";$("note").hidden=!p.note;
   $("accuracy").textContent=p.locationAccuracy+" · "+p.locationSource;
-  const order=sortedFeatures(),index=order.indexOf(f);
-  $("memory-count").textContent="Memory "+(index+1)+" / "+order.length;
   $("compact-date").textContent=compactDate(f);
-  $("prev-memory").disabled=index<=0;
-  $("next-memory").disabled=index>=order.length-1;
+  updateMemoryNavigation();
 
   if(writeLink){overview=false;const url=new URL(location.href);url.searchParams.set("memory",p.id);url.searchParams.delete("view");history.replaceState(null,"",url);}
   document.querySelectorAll("[data-memory]").forEach(el=>{const active=el.dataset.memory===p.id;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
@@ -575,6 +619,7 @@ async function initMap(collection){
     map.on("error",()=>{sourceError=true;status("Some map data could not load. Check your connection.");});
     map.on("zoom",()=>{$("zoom").textContent="Zoom "+map.getZoom().toFixed(1);});
     map.on("zoomend",refreshMarkers);
+    map.on("moveend",scheduleViewportMemories);
     wireOrbitGestures();
     map.once("load",()=>{
       // Retain the WGS84 catalog source; DOM markers provide the sole visible point/thumbnail pair.
@@ -588,14 +633,14 @@ async function initMap(collection){
           if(footprintStates[id].requested||id===wantsFootprint)showFootprint(id,footprintStates[id].requested||overview);
         }
       }else updateOrbitControl();
-      $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();if(!sourceError)status("");
+      $("zoom").textContent="Zoom "+map.getZoom().toFixed(1);refreshMarkers();scheduleViewportMemories();if(!sourceError)status("");
     });
     map.on("idle",()=>{if(!sourceError&&ready)status("");});
     $("mode").onclick=()=>{
       stopJourney();stopOrbit(true);is3D=!is3D;
       $("mode").textContent=is3D?"3D terrain":"2D map";$("mode").setAttribute("data-icon",is3D?"mountain":"map");$("mode").setAttribute("aria-label",is3D?"3D terrain — switch to 2D map":"2D map — switch to 3D terrain");$("mode").title=$("mode").textContent;$("mode").setAttribute("aria-pressed",String(is3D));$("z").disabled=!is3D;
       map.setTerrain(is3D?terrain():null);map.setMaxPitch(is3D?75:0);
-      if(overview){fitAll(0);}else if(is3D){locate(selected);}else{map.easeTo({pitch:0,bearing:0});updateOrbitControl();}
+      if(overview){fitAll(0);}else if(is3D&&selected){locate(selected);}else{map.easeTo({pitch:0,bearing:0});updateOrbitControl();}
     };
     $("orbit").onclick=()=>{if(rotating)stopOrbit(true);else locate(selected,true);};
     $("z").oninput=()=>{$("z-value").textContent=Number($("z").value)+"×";if(is3D)map.setTerrain(terrain());};
@@ -639,13 +684,16 @@ $("preview-toggle").addEventListener("click",()=>{
   if(collapsed)toggleMemoryDetails(false);
 });
 function stepMemory(delta){
-  const order=sortedFeatures(),next=order[order.indexOf(selected)+delta];
-  if(next)navigate("explore",next);
+  const order=viewportMemories??sortedFeatures(),next=order[order.indexOf(selected)+delta];
+  if(!next)return;
+  if(viewportMemories!==null&&!journey&&!rotating){
+    select(next,false,false,order);scheduleViewportMemories();
+  }else navigate("explore",next);
 }
 $("prev-memory").addEventListener("click",()=>stepMemory(-1));
 $("next-memory").addEventListener("click",()=>stepMemory(1));
 $("journey-toggle").addEventListener("click",()=>{closeAtlasMenu(true);toggleJourney();});
-$("journey-close").addEventListener("click",stopJourney);
+$("journey-close").addEventListener("click",()=>{stopJourney();syncViewportMemories();});
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");else closeAtlasMenu(true);});
 $("view-map").addEventListener("click",()=>navigate("explore"));
 $("footprints-toggle").addEventListener("click",()=>{
