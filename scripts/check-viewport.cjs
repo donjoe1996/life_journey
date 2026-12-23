@@ -1,0 +1,37 @@
+"use strict";
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
+const root=path.join(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),nodes={},frames=[];
+const features=JSON.parse(read("data/index.json")).memories.map(p=>JSON.parse(read("data/"+p)));
+const node=()=>({dataset:{},attrs:{},events:{},hidden:false,classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f}});
+const document={body:{dataset:{}},getElementById(id){return nodes[id]??(nodes[id]=node())},querySelectorAll(){return []}};
+let center=[112.65,-7.95],scale=250,moving=false,moves=0;
+const mapMock={getContainer:()=>({clientWidth:390,clientHeight:740}),isMoving:()=>moving,project:([lon,lat])=>({x:195+(lon-center[0])*scale,y:370-(lat-center[1])*scale}),flyTo(){moves++},easeTo(){moves++}};
+const sandbox={document,mapMock,memories:features,URL,location:{href:"https://example.org/?memory=istana-siak"},history:{replaceState(a,b,url){sandbox.location.href=String(url)}},MemoryStore:{load:()=>new Promise(()=>{})},requestAnimationFrame(fn){frames.push(fn);return frames.length;},console};
+vm.createContext(sandbox);vm.runInContext(read("app.js"),sandbox);const expr=s=>vm.runInContext(s,sandbox);
+const sync=()=>expr("syncViewportMemories()"),flush=()=>{while(frames.length)frames.shift()();};
+expr('features=memories;map=mapMock;ready=true;currentView="explore";select(features.find(f=>f.id==="istana-siak"),false,false)');
+assert.equal(nodes.title.textContent,"Istana Siak Sri Indrapura");
+expr("scheduleViewportMemories();scheduleViewportMemories()");assert.equal(frames.length,1);
+moving=true;flush();assert.equal(nodes.title.textContent,"Istana Siak Sri Indrapura");
+moving=false;expr("scheduleViewportMemories()");flush();
+assert.match(nodes.title.textContent,/Malang|Singosari|Dino Park|Bromo/i);
+assert.equal(expr("viewportMemories.length"),4);
+assert.match(nodes["memory-count"].textContent,/\/ 4 · In view/);
+assert.ok(sandbox.location.href.includes("view=map"));
+const selected=expr("selected.id");sync();assert.equal(expr("selected.id"),selected);
+const button=nodes["next-memory"].disabled?"prev-memory":"next-memory";nodes[button].events.click();flush();
+assert.notEqual(expr("selected.id"),selected);assert.ok(expr("viewportMemories.includes(selected)"));assert.equal(moves,0);
+center=[115.5,-8.35];scale=1500;sync();assert.equal(nodes.title.textContent,"Mount Agung");
+assert.equal(nodes["prev-memory"].disabled,true);assert.equal(nodes["next-memory"].disabled,true);
+center=[130,-5];sync();assert.equal(expr("selected"),undefined);assert.equal(nodes["memory-panel"].hidden,true);assert.equal(nodes["memory-empty"].hidden,false);
+center=[112.65,-7.95];scale=250;sync();assert.equal(nodes["memory-panel"].hidden,false);assert.equal(nodes["memory-empty"].hidden,true);
+// Playback and orbit control remain authoritative over viewport selection.
+expr('select(features.find(f=>f.id==="istana-siak"),false,false);journey={running:true}');sync();assert.equal(expr("selected.id"),"istana-siak");
+expr("journey.running=false");sync();assert.equal(expr("selected.id"),"istana-siak");
+expr("journey=null;rotating=true");sync();assert.equal(expr("selected.id"),"istana-siak");
+expr("rotating=false");sync();assert.notEqual(expr("selected.id"),"istana-siak");
+// Future catalog additions take part without a manually maintained region list.
+center=[130,-5];sandbox.newMemory={id:"future",geometry:{coordinates:center},properties:{id:"future",title:"Future memory",photo:"future.webp",capture:{date:"2026-12-23"}}};
+expr("features.push(newMemory)");sync();assert.equal(nodes.title.textContent,"Future memory");assert.equal(moves,0);
+assert.match(read("app.js"),/map\.on\("moveend",scheduleViewportMemories\)/);
+console.log("Viewport selection, local arrows, empty area, settled camera, playback/orbit protection, and future catalog entries passed.");

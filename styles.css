@@ -229,6 +229,8 @@ body[data-view=explore] .maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset
 body[data-view=explore] .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}
 body[data-view=explore] .drawer{position:absolute;z-index:4;right:var(--atlas-right);bottom:var(--atlas-bottom);width:min(340px,calc(100% - 16px));max-height:calc(100% - 160px);overflow:auto;overscroll-behavior:contain;padding:12px;background:#17271ff5;border:1px solid #688071;border-radius:15px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(14px);scrollbar-width:thin}
 .preview-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.drawer #memory-empty{font-size:12px;margin:0;line-height:1.4}
+.drawer[data-collapsed=true] #memory-empty{display:none}
 .preview-heading .eyebrow{font-size:10px;letter-spacing:.1em}
 #preview-toggle{padding:0;width:36px;height:32px;font-size:21px;line-height:1;border-radius:8px}
 #memory-panel{display:grid;grid-template-columns:112px minmax(0,1fr);gap:9px 12px;align-items:center}

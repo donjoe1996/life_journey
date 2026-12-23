@@ -5,7 +5,7 @@ let frameId=0,clock=0,removed=0,reduced=false,fitCount=0,lastBounds;
 function node(){return {dataset:{},attrs:{},listeners:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.listeners[k]=f;}};}
 const doc={getElementById(id){return nodes[id]??(nodes[id]=node());},createElement:node,querySelectorAll(){return [];},body:{dataset:{}}};
 const mapMock={
- getContainer:()=>({clientWidth:400,clientHeight:430}),stop(){},jumpTo(){},fitBounds(bounds){fitCount++;lastBounds=bounds;},getStyle:()=>({layers:[{id:"labels",type:"symbol"}]}),
+ getContainer:()=>({clientWidth:400,clientHeight:430}),isMoving:()=>false,project:()=>({x:200,y:215}),stop(){},jumpTo(){},fitBounds(bounds){fitCount++;lastBounds=bounds;},getStyle:()=>({layers:[{id:"labels",type:"symbol"}]}),
  addSource(id,data){sources[id]=data;},getSource:id=>sources[id],removeSource(id){delete sources[id];},
  addLayer(l,before){assert.equal(before,"labels");layers[l.id]=l;},getLayer:id=>layers[id],removeLayer(id){delete layers[id];},setFilter(id,f){layers[id].filter=f;}
 };
