@@ -281,3 +281,107 @@ body[data-view=explore] #map-info{bottom:calc(env(safe-area-inset-bottom) + 8px)
   body[data-view=explore] .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale{margin:0 10px 0 0}
   body[data-view=explore] #map-info{bottom:auto;top:calc(var(--atlas-top) + 195px);right:var(--atlas-right)}
 }
+
+/* Unified atlas controls: one compact row, secondary actions in popovers. */
+body[data-view=explore]{
+  --atlas-header-height:56px;
+  --atlas-toolbar-top:calc(var(--atlas-top) + var(--atlas-header-height) + 6px);
+  --atlas-toolbar-height:52px;
+  --atlas-control-top:calc(var(--atlas-toolbar-top) + var(--atlas-toolbar-height) + 6px);
+}
+body[data-view=explore] header{
+  height:var(--atlas-header-height);padding:5px 6px;gap:8px;
+  background:#192a23f5;border:1px solid #536b5c;border-radius:14px;
+}
+body[data-view=explore] header .header-actions{gap:5px}
+body[data-view=explore] #chronicle,
+body[data-view=explore] .header-actions>button,
+body[data-view=explore] .header-actions>.add-link{
+  height:44px;min-height:44px;border-radius:9px;padding:0 12px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:13px;gap:4px;
+}
+body[data-view=explore] .header-actions>.add-link{
+  min-width:44px;background:#263b30;border:1px solid #425b4c;
+}
+body[data-view=explore] #soundtrack-toggle{width:44px;min-width:44px;font-size:18px;padding:0}
+body[data-view=explore] .map-tools{
+  top:var(--atlas-toolbar-top);left:var(--atlas-left);
+  width:min(440px,calc(100% - var(--atlas-left) - var(--atlas-right)));
+  max-width:none;display:grid;gap:6px;align-items:start;
+}
+.atlas-toolbar{
+  height:var(--atlas-toolbar-height);display:grid;grid-template-columns:.85fr 1.2fr 1.55fr 44px;
+  gap:4px;padding:4px;background:#192a23f5;border:1px solid #536b5c;border-radius:12px;
+  box-shadow:0 4px 14px #0003;align-items:stretch;
+}
+body[data-view=explore] .atlas-toolbar>button{
+  min-width:0;min-height:42px;padding:0 4px;margin:0;border:1px solid transparent;border-radius:8px;
+  white-space:nowrap;box-shadow:none;background:#293e33;color:var(--text);
+  font-size:12px;font-weight:600;line-height:1.1;letter-spacing:-.02em;
+}
+body[data-view=explore] .atlas-toolbar>button:hover{background:#3a5345;border-color:#718d79}
+body[data-view=explore] .atlas-toolbar>button[aria-expanded=true],
+body[data-view=explore] .atlas-toolbar>button[aria-pressed=true]{background:#3c5849;border-color:#83a38d}
+body[data-view=explore] #journey-toggle{color:#b8f8f4}
+body[data-view=explore] #journey-toggle[aria-pressed=true]{background:#214c49;border-color:#79c9c4}
+body[data-view=explore] #footprints-toggle{color:var(--accent)}
+body[data-view=explore] #map-settings-toggle{font-size:21px!important}
+body[data-view=explore] .atlas-popover{
+  position:absolute;top:calc(var(--atlas-toolbar-height) + 6px);left:0;
+  width:min(360px,100%);max-width:100%;max-height:min(56dvh,410px);
+  padding:12px;gap:0;overflow-y:auto;overscroll-behavior:contain;z-index:7;
+  background:#192a23fa;border:1px solid #667e6c;border-radius:13px;box-shadow:0 9px 28px #0006;
+}
+.atlas-popover h2{font-size:15px;font-weight:650;margin:2px 0 8px;padding:0 2px;letter-spacing:-.02em}
+.atlas-popover .footprint-row{grid-template-columns:minmax(0,1fr) 66px 44px;padding:8px 2px;gap:5px}
+.atlas-popover .footprint-row strong{font-size:13px}
+.atlas-popover button{min-height:44px;padding:6px 8px;box-shadow:none;border-radius:8px;font-size:12px}
+.settings-row,#map-settings .z-control,#map-settings .audio-volume{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:52px;padding:8px 2px;margin:0;border:0;border-top:1px solid #3c5145;
+  border-radius:0;background:none;box-shadow:none;font-size:13px;
+}
+.settings-row>span,#map-settings label>span{flex:0 0 96px;color:var(--muted)}
+.settings-row button{min-width:118px}
+#map-settings input{width:0;flex:1;min-width:0;margin:0;min-height:28px}
+#z-value{min-width:30px;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+body[data-view=explore] #footprint-legend{
+  justify-self:start;max-width:100%;width:auto;background:#192a23f5;border-radius:10px;
+  padding:6px 9px;line-height:1.25;
+}
+body[data-view=explore] #map-status{top:var(--atlas-control-top);max-width:min(360px,calc(100% - 64px))}
+body[data-view=explore] .maplibregl-ctrl-top-right{top:var(--atlas-control-top)}
+body[data-view=explore] .maplibregl-ctrl-group{
+  background:#192a23f5;border:1px solid #647b69;border-radius:10px;overflow:hidden;
+  box-shadow:0 3px 12px #0003;
+}
+body[data-view=explore] .maplibregl-ctrl-group button{width:42px;height:42px;border-radius:0;padding:0}
+body[data-view=explore] .maplibregl-ctrl-group button+button{border-top:1px solid #4b6254}
+body[data-view=explore] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1)}
+body[data-view=explore] .maplibregl-ctrl-group button:hover{background:#3a5345}
+body[data-view=explore] .journey-heading{display:flex;align-items:center;gap:6px}
+body[data-view=explore] #journey-step{margin-left:auto}
+#journey-close{flex:none;width:36px;min-height:36px;padding:0;font-size:20px}
+#preview-toggle{width:40px;height:40px}
+.memory-actions{grid-template-columns:44px 44px 1fr 1fr}
+.memory-actions button{min-height:44px;border-radius:8px}
+@media(max-width:759px) and (orientation:portrait){
+  body[data-view=explore] .maplibregl-ctrl-bottom-left{top:calc(var(--atlas-control-top) + 146px)}
+  body[data-view=explore] #map-info{top:calc(var(--atlas-control-top) + 176px)}
+  body[data-view=explore] .atlas-toolbar>button{font-size:12px}
+  body[data-view=explore] .drawer{max-height:min(45dvh,calc(100% - 170px))}
+}
+@media(max-width:350px){
+  body[data-view=explore] .atlas-toolbar>button{font-size:11px;padding-inline:3px}
+  body[data-view=explore] header .header-actions{gap:3px}
+  body[data-view=explore] #chronicle,body[data-view=explore] .header-actions>button{padding-inline:8px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  body[data-view=explore] .map-tools{width:min(420px,calc(100% - 16px))}
+  body[data-view=explore] .atlas-popover{max-height:calc(100dvh - var(--atlas-control-top) - 8px)}
+  body[data-view=explore] .drawer{max-height:calc(100% - 124px)}
+}
+body[data-view=explore] .maplibregl-ctrl-scale{
+  background:#192a23e8;color:var(--text);border-color:#b7c9b8;border-width:0 1px 1px;
+  border-radius:0 0 4px 4px;font-size:11px;line-height:1.4;padding:2px 5px;
+}

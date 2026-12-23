@@ -194,6 +194,7 @@ function overviewPadding(playback=false){
 function fitAll(duration=700,items=features,playback=false){
   if(!ready||!features.length||currentView!=="explore")return;
   stopJourney();
+  closeMapSettings();closeFootprintMenu();
   overview=true;
   stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.delete("footprint");url.searchParams.set("view","map");history.replaceState(null,"",url);
@@ -290,6 +291,7 @@ function hideFootprint(id){
 function updateOrbitControl(){
   const button=$("orbit");
   button.hidden=!ready||overview||!is3D;
+  $("rotation-row").hidden=button.hidden;
   button.textContent=rotating?"Pause rotation":"Rotate";
   button.setAttribute("aria-pressed",String(rotating));
 }
@@ -405,7 +407,7 @@ function panel(mode){
   const explore=mode==="explore", changed=currentView!==mode;
   if(changed&&explore)galleryScroll=window.scrollY;
   currentView=mode;
-  closeMapSettings();
+  closeMapSettings();closeFootprintMenu();
   document.body.dataset.view=mode;
   $("explore").setAttribute("aria-pressed",String(explore));
   $("chronicle").setAttribute("aria-pressed",String(!explore));
@@ -585,6 +587,17 @@ async function initMap(collection){
     status("Map could not load. Check your connection or WebGL support. Your photo remains available.");console.warn(error);
   }
 }
+// Keep popovers mutually exclusive; dismiss on outside interaction or Escape.
+document.addEventListener?.("pointerdown",event=>{
+  if(!$("atlas-tools").contains(event.target)){closeMapSettings();closeFootprintMenu();}
+});
+document.addEventListener?.("keydown",event=>{
+  if(event.key!=="Escape")return;
+  const settingsOpen=!$("map-settings").hidden,footprintsOpen=!$("footprints-menu").hidden;
+  if(!settingsOpen&&!footprintsOpen)return;
+  closeMapSettings();closeFootprintMenu();
+  $(settingsOpen?"map-settings-toggle":"footprints-toggle").focus?.();
+});
 $("map-settings-toggle").addEventListener("click",()=>{
   closeFootprintMenu();
   const opening=$("map-settings").hidden;
@@ -609,7 +622,7 @@ function stepMemory(delta){
 }
 $("prev-memory").addEventListener("click",()=>stepMemory(-1));
 $("next-memory").addEventListener("click",()=>stepMemory(1));
-$("journey-toggle").addEventListener("click",toggleJourney);
+$("journey-toggle").addEventListener("click",()=>{closeMapSettings();closeFootprintMenu();toggleJourney();});
 $("journey-close").addEventListener("click",stopJourney);
 $("explore").addEventListener("click",()=>{if(currentView!=="explore"||(!map&&!mapLoading))navigate("explore");});
 $("view-map").addEventListener("click",()=>navigate("explore"));
