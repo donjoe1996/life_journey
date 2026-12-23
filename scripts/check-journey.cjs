@@ -20,9 +20,10 @@ expr('features=memories;catalog={features};map=mapMock;ready=true;currentView="e
 const datedCount=memories.filter(f=>f.properties.capture.date).length;
 assert.equal(expr('journeyStops().length'),datedCount);
 assert.equal(expr('journeyStops().find(f=>f.properties.id==="lengkuas-island").properties.capture.date'),"2022-12-21");
-assert.equal(expr('journeyStops()[0].properties.capture.date'),"2017");
-assert.equal(expr('compactDate(journeyStops()[0])'),"2017");
-assert.match(expr('dateLabel(journeyStops()[0])'),/year only/);
+const ordered = memories.filter(f=>f.properties.capture.date).sort((a,b)=>a.properties.capture.date.localeCompare(b.properties.capture.date)||(a.properties.capture.time||'').localeCompare(b.properties.capture.time||'')||a.id.localeCompare(b.id));
+assert.equal(expr('journeyStops()[0].id'),ordered[0].id);
+assert.equal(expr('compactDate(journeyStops().find(f=>f.id==="bromo-motorcycle-ride"))'),"2017");
+assert.match(expr('dateLabel(journeyStops().find(f=>f.id==="bromo-motorcycle-ride"))'),/year only/);
 assert.equal(expr('journeyStops().find(f=>f.id==="dino-park-batu").properties.capture.date'),"2026-03-26");
 assert.ok(expr('journeyStops().findIndex(f=>f.id==="laoban-malang") < journeyStops().findIndex(f=>f.id==="dino-park-batu")'));
 assert.equal(expr('journeyStops().find(f=>f.id==="laoban-malang").properties.capture.time'),"08:04:57");
@@ -30,7 +31,7 @@ assert.equal(expr('journeyStops().at(-1).properties.capture.date'),memories.map(
 const future=JSON.parse(JSON.stringify(memories.find(f=>f.properties.capture.date)));
 future.properties.id="new-2020";future.properties.capture.date="2020-01-01";sandbox.future=future;
 expr("features.push(future)");
-assert.equal(expr('journeyStops()[2].properties.id'),"new-2020");expr("features.pop()");
+assert.equal(expr('journeyStops().findIndex(f=>f.properties.id==="new-2020")'),ordered.filter(f=>f.properties.capture.date < '2020-01-01').length);expr("features.pop()");
 const seam=JSON.parse(JSON.stringify(expr('journeyLeg([179,0],[-179,2]).geometry')));
 assert.equal(seam.type,"MultiLineString");assert.equal(seam.coordinates[0].at(-1)[0],180);assert.equal(seam.coordinates[1][0][0],-180);
 assert.ok(expr('journeyLeg([179,0],[-179,2]).point(.5)[0]')>179);
@@ -59,21 +60,21 @@ for(const f of sources["chronicle-journey"].data.features){
 }
 assert.equal(layers["journey-links"].paint["line-color"],"#ffffff");
 assert.equal(nodes["journey-toggle"].textContent,"❚❚ Pause");
-assert.equal(nodes["title"].textContent,"Bromo — Motorcycle Ride");
+assert.equal(nodes["title"].textContent,ordered[0].properties.title);
 assert.equal(nodes["journey-undated"].textContent,"3 undated memories excluded from playback");
 assert.ok(sandbox.location.href.includes("view=map"));assert.ok(!sandbox.location.href.includes("memory="));
 tick(15);const before=positions.length;
 nodes["journey-toggle"].listeners.click();assert.equal(frames.size,0);
 tick(100);assert.equal(positions.length,before);assert.equal(nodes["journey-toggle"].textContent,"▶ Resume");
 nodes["journey-toggle"].listeners.click();tick(20);
-assert.equal(expr("journey.index"),1);assert.equal(nodes.title.textContent,"Bakan Mine — J Resources");
+assert.equal(expr("journey.index"),1);assert.equal(nodes.title.textContent,ordered[1].properties.title);
 tick(datedCount*40);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,expr("journeyStops().at(-1).properties.title"));assert.equal(frames.size,0);
 assert.equal(layers["journey-active"].filter[2],datedCount-2);
 nodes["journey-toggle"].listeners.click();assert.equal(expr("journey.index"),0);assert.equal(removed,1);
 nodes["journey-close"].listeners.click();assert.equal(Object.keys(layers).length,0);assert.equal(Object.keys(sources).length,0);assert.equal(frames.size,0);
 assert.equal(nodes["journey-panel"].hidden,true);assert.equal(nodes["journey-map-caption"].hidden,true);
 reduced=true;nodes["journey-toggle"].listeners.click();tick(15);
-assert.deepEqual(positions.at(-1),memories.find(f=>f.properties.capture.date==="2017").geometry.coordinates);
+assert.deepEqual(positions.at(-1),ordered[0].geometry.coordinates);
 tick(20);assert.equal(expr("journey.index"),1);
 expr("fitAll(0)");assert.equal(expr("journey"),null);assert.equal(frames.size,0);
 console.log("Journey arches, matching light coordinates, fitted bounds, dates, dynamic catalog updates, antimeridian, pause/resume/replay/close, selected memory, reduced motion, and overview reset passed.");
