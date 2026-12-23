@@ -14,8 +14,8 @@ const p=expr("overviewPadding()");assert.ok(p.top>=154&&p.bottom>=230&&p.left+p.
 const playback=expr("overviewPadding(true)");assert.ok(playback.bottom>p.bottom);
 w=1280;h=800;card={left:932,top:560,height:200};controls={bottom:112};
 const desktop=expr("overviewPadding()");assert.ok(desktop.right>=348&&desktop.top>=112&&desktop.top+desktop.bottom<h);
-assert.equal(nodes.title.textContent,"Pantai Pasut");assert.equal(nodes["prev-memory"].disabled,true);
-expr('select(sortedFeatures()[1],false,false)');assert.equal(nodes.title.textContent,"Mount Agung");assert.match(nodes.photo.src,/mount-agung/);assert.equal(nodes["compact-date"].textContent,"06 Oct 2024");assert.equal(nodes["prev-memory"].disabled,false);
+assert.equal(nodes.title.textContent,expr("sortedFeatures()[0].properties.title"));assert.equal(nodes["prev-memory"].disabled,true);
+expr('select(sortedFeatures().find(f=>f.id.startsWith("mount-agung")),false,false)');assert.equal(nodes.title.textContent,"Mount Agung");assert.match(nodes.photo.src,/mount-agung/);assert.equal(nodes["compact-date"].textContent,"06 Oct 2024");assert.equal(nodes["prev-memory"].disabled,false);
 nodes["memory-drawer"].setAttribute("data-collapsed","false");nodes["preview-toggle"].events.click();assert.equal(nodes["memory-drawer"].getAttribute("data-collapsed"),"true");assert.equal(nodes["memory-details"].hidden,true);
 nodes["preview-toggle"].events.click();assert.equal(nodes["memory-drawer"].getAttribute("data-collapsed"),"false");
 nodes["details-toggle"].events.click();assert.equal(nodes["memory-details"].hidden,false);

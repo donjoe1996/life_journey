@@ -23,7 +23,8 @@ assert.equal(expr('journeyStops().find(f=>f.properties.id==="lengkuas-island").p
 assert.equal(expr('journeyStops()[0].properties.capture.date'),"2017");
 assert.equal(expr('compactDate(journeyStops()[0])'),"2017");
 assert.match(expr('dateLabel(journeyStops()[0])'),/year only/);
-assert.equal(expr('journeyStops().at(-1).properties.capture.date'),"2025-08-23");
+assert.equal(expr('journeyStops().find(f=>f.id==="dino-park-batu").properties.capture.date'),"2026-03-26");
+assert.equal(expr('journeyStops().at(-1).properties.capture.date'),memories.map(f=>f.properties.capture.date).filter(Boolean).sort().at(-1));
 const future=JSON.parse(JSON.stringify(memories.find(f=>f.properties.capture.date)));
 future.properties.id="new-2020";future.properties.capture.date="2020-01-01";sandbox.future=future;
 expr("features.push(future)");
@@ -64,7 +65,7 @@ nodes["journey-toggle"].listeners.click();assert.equal(frames.size,0);
 tick(100);assert.equal(positions.length,before);assert.equal(nodes["journey-toggle"].textContent,"▶ Resume");
 nodes["journey-toggle"].listeners.click();tick(20);
 assert.equal(expr("journey.index"),1);assert.equal(nodes.title.textContent,"Bakan Mine — J Resources");
-tick(datedCount*40);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,"Pantai Pasut");assert.equal(frames.size,0);
+tick(datedCount*40);assert.equal(expr("journey.finished"),true);assert.equal(nodes["journey-toggle"].textContent,"↻ Replay");assert.equal(nodes.title.textContent,expr("journeyStops().at(-1).properties.title"));assert.equal(frames.size,0);
 assert.equal(layers["journey-active"].filter[2],datedCount-2);
 nodes["journey-toggle"].listeners.click();assert.equal(expr("journey.index"),0);assert.equal(removed,1);
 nodes["journey-close"].listeners.click();assert.equal(Object.keys(layers).length,0);assert.equal(Object.keys(sources).length,0);assert.equal(frames.size,0);
