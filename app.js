@@ -38,19 +38,38 @@ const wrapLon=lon=>((lon+180)%360+360)%360-180;
 const mercLat=lat=>Math.asinh(Math.tan(Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/180));
 const invMercLat=y=>Math.atan(Math.sinh(y))*180/Math.PI;
 function journeyLeg(a,b){
-  const x=a[0],end=x+wrapLon(b[0]-x),y=mercLat(a[1]),dy=mercLat(b[1])-y;
-  const point=t=>[wrapLon(x+(end-x)*t),invMercLat(y+dy*t)];
-  // Split at the antimeridian so the map never draws a world-spanning link.
-  const first=[x,invMercLat(y)],last=[b[0],invMercLat(y+dy)];
-  const boundary=end>180?180:end< -180?-180:null;
-  let lines;
-  if(boundary!==null){
-    const t=(boundary-x)/(end-x),lat=invMercLat(y+dy*t);
-    lines=[[first,[boundary,lat]],[[-boundary,lat],last]];
-  }else{
-    // Normalize the endpoint representation when it lies exactly on the seam.
-    lines=[[first,[end,last[1]]]];
+  // Quadratic Bezier in Mercator coordinates, with a north-facing bulge
+  // (east-facing for vertical links). Its height scales with the chord length.
+  const deg=180/Math.PI,x=a[0],dx=wrapLon(b[0]-x),y=mercLat(a[1])*deg,dy=mercLat(b[1])*deg-y;
+  const side=dx<0?-1:1,vertical=Math.abs(dx)<1e-10;
+  const offsetX=vertical?Math.abs(dy)*0.46:-dy*0.46*side;
+  const offsetY=vertical?0:dx*0.46*side;
+  const maxY=mercLat(85.05112878)*deg;
+  const cx=x+dx/2+offsetX,cy=Math.max(-maxY,Math.min(maxY,y+dy/2+offsetY));
+  const projected=t=>{
+    const u=1-t;
+    return [u*u*x+2*u*t*cx+t*t*(x+dx),u*u*y+2*u*t*cy+t*t*(y+dy)];
+  };
+  const geo=([lon,lat])=>[lon,invMercLat(lat/deg)];
+  // Dense samples make the map line and moving light follow the same curve.
+  const samples=Array.from({length:65},(_,i)=>projected(i/64));
+  const point=t=>{const q=projected(t);return geo([wrapLon(q[0]),q[1]]);};
+  // Split every sampled segment crossing the antimeridian. A curved link can
+  // cross more than once, even when both endpoints lie on the same side.
+  const band=lon=>Math.floor((lon+180)/360);
+  let world=band(samples[0][0]),line=[geo([samples[0][0]-world*360,samples[0][1]])];
+  const lines=[];
+  for(let i=1;i<samples.length;i++){
+    const [ax,ay]=samples[i-1],[bx,by]=samples[i],next=band(bx);
+    if(next!==world){
+      const east=next>world,edge=world*360+(east?180:-180);
+      const f=(edge-ax)/(bx-ax),lat=ay+(by-ay)*f;
+      line.push(geo([east?180:-180,lat]));lines.push(line);
+      line=[geo([east?-180:180,lat])];world=next;
+    }
+    line.push(geo([bx-world*360,by]));
   }
+  lines.push(line);
   return {point,geometry:{type:lines.length===1?"LineString":"MultiLineString",coordinates:lines.length===1?lines[0]:lines}};
 }
 function journeyData(stops){
@@ -117,15 +136,16 @@ function startJourney(){
   if(!ready||currentView!=="explore")return;
   const stops=journeyStops();if(stops.length<2)return;
   stopJourney();closeFootprintMenu();footprintIntent++;
-  fitAll(0);
   const {legs,data}=journeyData(stops);
+  const arcPoints=data.features.flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.coordinates).flat()).map(coordinates=>({geometry:{coordinates}}));
+  fitAll(0,[...features,...arcPoints]);
   map.addSource(JOURNEY_SOURCE,{type:"geojson",data});
   // Above footprint fills, below labels. The moving DOM marker stays above terrain.
   const before=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
   const layer=(id,paint,filter)=>map.addLayer({id,source:JOURNEY_SOURCE,type:"line",layout:{"line-cap":"round","line-join":"round"},paint,...(filter?{filter}:{})},before);
-  layer("journey-outline",{"line-color":"#133b40","line-width":4,"line-opacity":0.65});
-  layer("journey-links",{"line-color":"#b6e6e4","line-width":2,"line-opacity":0.8,"line-dasharray":[2,3]});
-  layer("journey-active",{"line-color":"#23e4eb","line-width":3,"line-opacity":0.95,"line-dasharray":[2,2]},["<=",["get","leg"],-1]);
+  layer("journey-outline",{"line-color":"#19313e","line-width":4.5,"line-opacity":0.6,"line-dasharray":[1.67,1.39]});
+  layer("journey-links",{"line-color":"#ffffff","line-width":2.5,"line-opacity":0.65,"line-dasharray":[3,2.5]});
+  layer("journey-active",{"line-color":"#f4ffff","line-width":2.5,"line-opacity":1,"line-dasharray":[3,2.5]},["<=",["get","leg"],-1]);
   const light=document.createElement("div");light.className="journey-light";light.setAttribute("aria-hidden","true");
   journeyMarker=new maplibregl.Marker({element:light,anchor:"center",pitchAlignment:"viewport",rotationAlignment:"viewport",opacityWhenCovered:1}).setLngLat(stops[0].geometry.coordinates).addTo(map);
   journey={stops,legs,index:0,elapsed:0,last:null,departed:false,running:true,finished:false,reduceMotion:!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
@@ -163,13 +183,13 @@ function overviewPadding(){
   const x=Math.max(12,Math.min(64,Math.floor(w/6)));
   return {left:x,right:x,top:Math.max(12,Math.min(88,Math.floor(h/4))),bottom:Math.max(12,Math.min(56,Math.floor(h/6)))};
 }
-function fitAll(duration=700){
+function fitAll(duration=700,items=features){
   if(!ready||!features.length||currentView!=="explore")return;
   stopJourney();
   overview=true;
   stopOrbit(true);
   const url=new URL(location.href);url.searchParams.delete("memory");url.searchParams.delete("footprint");url.searchParams.set("view","map");history.replaceState(null,"",url);
-  const bounds=catalogBounds(features);
+  const bounds=catalogBounds(items);
   map.stop();
   // A north-up overview keeps the whole bounding box in frame. Terrain remains enabled.
   map.jumpTo({pitch:0,bearing:0,padding:zeroPadding});
