@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "mount-catur",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      115.1901,
+      -8.2552
+    ]
+  },
+  "properties": {
+    "id": "mount-catur",
+    "title": "Mount Catur — Hiking",
+    "place": "Gunung Catur (Pucak Mangu), Pelaga, Petang, Badung, Bali, Indonesia",
+    "photo": "assets/photos/2025-06-06--mount-catur.webp",
+    "alt": "Two hikers standing on a mountain trail beside an Indonesian flag, with clouds and trees behind them.",
+    "note": "",
+    "locationSource": "Owner-confirmed Gunung Catur; approximate mapped peak reference from OpenStreetMap node 1070155350 (https://www.openstreetmap.org/node/1070155350), as listed at https://mapcarta.com/id/N1070155350.",
+    "locationAccuracy": "Approximate mountain summit reference; exact camera location not GPS-verified",
+    "capture": {
+      "date": "2025-06-06",
+      "time": "15:55:08",
+      "timezone": "+08:00",
+      "precision": "time",
+      "source": "google-photos-metadata; not EXIF-verified",
+      "verified": false,
+      "originalFilename": null
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 13.5,
+      "pitch": 60,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
