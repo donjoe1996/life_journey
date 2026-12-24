@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "vore-canggu",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      115.147631,
+      -8.655561
+    ]
+  },
+  "properties": {
+    "id": "vore-canggu",
+    "title": "Dinner at Vore Canggu",
+    "place": "Berawa, Tibubeneng, North Kuta, Badung, Bali, Indonesia",
+    "photo": "assets/photos/2025-12-12--vore-canggu.webp",
+    "alt": "Two people seated at a restaurant table with dinner, drinks and a bouquet of flowers.",
+    "note": "",
+    "locationSource": "Owner-confirmed Vore Canggu map screenshot; venue coordinate from https://www.myguidebali.com/restaurants/vore-canggu",
+    "locationAccuracy": "Approximate venue pin; exact camera position not GPS-verified",
+    "capture": {
+      "date": "2025-12-12",
+      "time": "19:57:32",
+      "timezone": "+08:00",
+      "precision": "time",
+      "source": "exif",
+      "verified": true,
+      "originalFilename": null
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 15,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
