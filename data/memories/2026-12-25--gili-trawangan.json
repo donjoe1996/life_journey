@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "type": "Feature",
+  "id": "gili-trawangan",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      116.0362,
+      -8.3503
+    ]
+  },
+  "properties": {
+    "id": "gili-trawangan",
+    "title": "Gili Trawangan Beach",
+    "place": "Gili Trawangan, Pemenang, North Lombok, West Nusa Tenggara, Indonesia",
+    "photo": "assets/photos/2026-12-25--gili-trawangan.webp",
+    "alt": "A person standing on a white sandy beach facing shallow clear water and the ocean beneath a blue sky.",
+    "note": "",
+    "locationSource": "Owner-confirmed Gili Trawangan Beach; island-level OpenStreetMap reference (https://mapcarta.com/Gili_Trawangan).",
+    "locationAccuracy": "Approximate island reference; exact beach or camera GPS not available",
+    "capture": {
+      "date": "2026-12-25",
+      "time": null,
+      "timezone": null,
+      "precision": "date",
+      "source": "owner-confirmed",
+      "verified": false,
+      "originalFilename": "1000272771.webp"
+    },
+    "terrain": {
+      "elevationMeters": null,
+      "elevationSource": null,
+      "verticalDatum": null
+    },
+    "view": {
+      "zoom": 14,
+      "pitch": 50,
+      "bearing": 24,
+      "exaggeration": 1
+    }
+  }
+}
